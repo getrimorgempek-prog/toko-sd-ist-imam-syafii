@@ -1,0 +1,195 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  DETAIL_DURATION_MS,
+  FADE_DURATION_MS,
+  MOTION_EASE,
+  PAGE_SLIDE_DURATION_MS,
+  PANEL_DURATION_MS,
+  computeRelativeOrigin,
+  getStaggerStyle,
+  resolveRouteTransition,
+  revealDetail,
+  revealPanelFromOrigin,
+  shouldStagger,
+} from '../src/utils/motion';
+
+function mockWindow(reducedMotion: boolean) {
+  const win = {
+    innerWidth: 390,
+    innerHeight: 810,
+    matchMedia: vi.fn((query: string) => ({
+      matches: query.includes('prefers-reduced-motion: reduce') ? reducedMotion : !reducedMotion,
+    })),
+  };
+  vi.stubGlobal('window', win);
+  return win;
+}
+
+function makeFakeElement(rect = { left: 0, top: 0, width: 390, height: 810 }) {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  const el = {
+    dataset: {} as Record<string, string>,
+    getBoundingClientRect: () => rect,
+    animate,
+  } as unknown as HTMLElement;
+  return { el, animate };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Motion', () => {
+  it('revealDetail dari kartu memakai durasi 280 ms, easing cubic-bezier(0.16, 1, 0.3, 1), dan arah kartu', () => {
+    mockWindow(false);
+    const { el, animate } = makeFakeElement({ left: 0, top: 0, width: 390, height: 810 });
+
+    revealDetail(el, { x: 90, y: 260 });
+
+    expect(animate).toHaveBeenCalledTimes(1);
+    const [keyframes, options] = animate.mock.calls[0] as unknown as [
+      Array<Record<string, unknown>>,
+      KeyframeAnimationOptions,
+    ];
+    expect(options.duration).toBe(DETAIL_DURATION_MS);
+    expect(options.duration).toBe(280);
+    expect(options.easing).toBe(MOTION_EASE);
+    expect(MOTION_EASE).toBe('cubic-bezier(0.16, 1, 0.3, 1)');
+    expect(keyframes[0].opacity).toBe(0);
+    expect(keyframes[0].transformOrigin).toBe('90px 260px');
+    expect(String(keyframes[0].transform)).toContain('scale(0.96)');
+    expect(keyframes[1].opacity).toBe(1);
+  });
+
+  it('revealDetail dari URL langsung (tanpa origin) memakai fade-in ringan tanpa geser/scale', () => {
+    mockWindow(false);
+    const { el, animate } = makeFakeElement();
+
+    revealDetail(el, undefined);
+
+    expect(animate).toHaveBeenCalledTimes(1);
+    const [keyframes, options] = animate.mock.calls[0] as unknown as [
+      Array<Record<string, unknown>>,
+      KeyframeAnimationOptions,
+    ];
+    expect(options.duration).toBe(FADE_DURATION_MS);
+    expect(options.easing).toBe(MOTION_EASE);
+    expect(keyframes[0]).toEqual({ opacity: 0 });
+    expect(keyframes[1]).toEqual({ opacity: 1 });
+  });
+
+  it('stagger berjalan 50 ms antarawal dan hanya diterapkan pada kartu terlihat', () => {
+    expect(shouldStagger(0)).toBe(true);
+    expect(shouldStagger(7)).toBe(true);
+    expect(shouldStagger(8)).toBe(false);
+    expect(getStaggerStyle(0)).toEqual({ animationDelay: '0ms' });
+    expect(getStaggerStyle(1)).toEqual({ animationDelay: '50ms' });
+    expect(getStaggerStyle(7)).toEqual({ animationDelay: '350ms' });
+    expect(getStaggerStyle(8)).toBeUndefined();
+  });
+
+  it('revealPanelFromOrigin menjaga titik asal ter-clamp untuk panduan ukuran, atasan, dan rok setelah digulir', () => {
+    mockWindow(false);
+    const { el, animate } = makeFakeElement({ left: 20, top: 40, width: 350, height: 600 });
+
+    // Titik pemicu berada di dalam panel
+    revealPanelFromOrigin(el, { x: 300, y: 120 });
+    expect(el.dataset.motionOrigin).toBe('280px 80px');
+    expect(animate).toHaveBeenCalledTimes(1);
+    const [, options] = animate.mock.calls[0] as unknown as [
+      Array<Record<string, unknown>>,
+      KeyframeAnimationOptions,
+    ];
+    expect(options.duration).toBe(PANEL_DURATION_MS);
+    expect(options.duration).toBe(240);
+    expect(options.easing).toBe(MOTION_EASE);
+
+    // Titik pemicu di luar panel setelah scroll ekstrem harus ter-clamp agar panel tidak melompat
+    expect(
+      computeRelativeOrigin({ left: 20, top: 40, width: 350, height: 600 }, { x: -50, y: 900 }),
+    ).toBe('0px 600px');
+  });
+
+  it('melewatkan semua animasi gerak/pembesaran saat prefers-reduced-motion aktif', () => {
+    mockWindow(true);
+    const { el, animate } = makeFakeElement();
+
+    expect(revealDetail(el, { x: 100, y: 200 })).toBeUndefined();
+    expect(revealDetail(el)).toBeUndefined();
+    expect(revealPanelFromOrigin(el, { x: 100, y: 200 })).toBeUndefined();
+    expect(animate).not.toHaveBeenCalled();
+  });
+
+  it('global.css memuat easing, scale 0.97, durasi 200ms, tombol disabled, focus-visible, dan reduced-motion', () => {
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../src/styles/global.css'),
+      'utf8',
+    );
+    expect(css).toContain('cubic-bezier(0.16, 1, 0.3, 1)');
+    expect(css).toContain('scale: 0.97;');
+    expect(css).toContain('200ms var(--motion-ease)');
+    expect(css).toContain('240ms var(--motion-ease)');
+    expect(css).toContain('button:disabled');
+    expect(css).toContain(':focus-visible');
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(css).toContain('filter: brightness(0.92)');
+    expect(css).toContain('.page-slide-viewport');
+    expect(css).toContain('@keyframes welcome-fade-in');
+  });
+
+  it('resolveRouteTransition menentukan arah maju/mundur/fade/none sesuai urutan menu wali murid & guru', () => {
+    expect(PAGE_SLIDE_DURATION_MS).toBe(280);
+
+    // Menu wali murid: Beranda -> Produk -> Keranjang -> Info
+    expect(resolveRouteTransition('/beranda', '/katalog', 'store')).toBe('slide-forward');
+    expect(resolveRouteTransition('/katalog', '/keranjang', 'store')).toBe('slide-forward');
+    expect(resolveRouteTransition('/keranjang', '/katalog', 'store')).toBe('slide-backward');
+    expect(resolveRouteTransition('/beranda', '/info-toko', 'store')).toBe('slide-forward');
+    expect(resolveRouteTransition('/katalog', '/katalog', 'store')).toBe('none');
+    // Masuk/keluar detail tidak boleh memicu animasi ganda di Layout
+    expect(resolveRouteTransition('/katalog', '/produk/prod-tas', 'store')).toBe('none');
+    expect(resolveRouteTransition('/produk/prod-tas', '/katalog', 'store')).toBe('none');
+
+    // Menu guru: Ringkasan -> Produk -> Pembelian -> Penjualan -> Laporan -> Pengaturan -> Media
+    expect(resolveRouteTransition('/admin/pembelian', '/admin/penjualan', 'admin')).toBe(
+      'slide-forward',
+    );
+    expect(resolveRouteTransition('/admin/penjualan', '/admin/pembelian', 'admin')).toBe(
+      'slide-backward',
+    );
+    expect(resolveRouteTransition('/admin/laporan', '/admin/pembelian', 'admin')).toBe(
+      'slide-backward',
+    );
+    expect(resolveRouteTransition('/admin/pengaturan', '/admin/media', 'admin')).toBe(
+      'slide-forward',
+    );
+    expect(resolveRouteTransition('/admin/pembelian', '/admin/pembelian', 'admin')).toBe('none');
+
+    // Lintas area (root)
+    expect(resolveRouteTransition('/', '/beranda', 'root')).toBe('slide-forward');
+    expect(resolveRouteTransition('/beranda', '/', 'root')).toBe('slide-backward');
+    expect(resolveRouteTransition('/info-toko', '/admin/login', 'root')).toBe('fade');
+    expect(resolveRouteTransition('/admin/login', '/admin', 'root')).toBe('fade');
+    expect(resolveRouteTransition('/beranda', '/katalog', 'root')).toBe('none');
+  });
+
+  it('WelcomePage menampilkan ucapan persis AHLAN WASAHLAN DI SD IST IMAM SYAFI\'I dengan fade keluar-masuk tanpa menabrak foto', () => {
+    const welcomeSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/pages/WelcomePage.tsx'),
+      'utf8',
+    );
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../src/styles/global.css'),
+      'utf8',
+    );
+    expect(welcomeSrc).toContain("AHLAN WASAHLAN DI SD IST IMAM SYAFI&apos;I");
+    expect(welcomeSrc).toContain('Jelajahi toko');
+    expect(welcomeSrc).toContain("setPhase('exiting')");
+    expect(welcomeSrc).toContain('1490');
+    expect(welcomeSrc).toContain('1750');
+    expect(welcomeSrc).toContain('1200');
+    expect(css).toContain('@keyframes welcome-fade-out');
+  });
+});

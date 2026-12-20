@@ -1,0 +1,82 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panduan ukuran • SD IST</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f6f2;color:#193450;font:16px/1.5 system-ui;margin:32px auto;padding:0 16px;max-width:960px}b{color:#00664e}h1{margin:8px 0}section{background:white;border-radius:18px;padding:20px;margin:20px 0}input,textarea,button,select{font:inherit;padding:10px;border:1px solid #cadbd7;border-radius:9px;color:inherit;background:white;max-width:100%}input,textarea{width:100%}button,select{cursor:pointer;margin:4px}button{background:#def4ea;color:#005a47;border:none}#save{background:#00664e;color:white;padding:12px 24px}table{width:100%;border-spacing:5px}td{min-width:125px}th input{background:#e3f4ed;font-weight:600}label{display:block;margin:16px 0 6px}nav{position:sticky;top:0;background:#f5f6f2;padding:8px 0;z-index:1}small{display:block}article{overflow:auto}@media print{nav,button,small,p{display:none}section{break-inside:avoid}td{min-width:0}}
+</style>
+<body><b>SD IST IMAM SYAFI’I　 /　 RUANG GURU</b><h1>Panduan ukuran</h1>
+<p>Isi ukuran dalam sentimeter. Nama produk, varian, dan judul kolom dapat diubah. Biarkan kosong jika belum diukur.</p>
+<nav><select id="type" aria-label="Jenis panduan"></select><button id="add">+ Produk</button><button id="save">Simpan salinan HTML</button><button onclick="print()">Cetak / PDF</button>
+<small>Buka kembali salinan yang diunduh untuk melanjutkan. Perubahan tidak otomatis tersimpan atau terkirim ke toko.</small></nav>
+<main></main>
+<script>
+const find=s=>document.querySelector(s), main=find('main')
+const atasan=['Lebar dada','Panjang baju','Panjang lengan']
+const rok=['Panjang rok','Lingkar pinggang','Lingkar pinggul']
+const templates={
+ 'Putra · Atasan':atasan,
+ 'Putra · Celana':['Lingkar pinggang','Lingkar pinggul','Panjang celana'],
+ 'Putri · Atasan':atasan,
+ 'Putri · Jilbab':['Panjang depan','Panjang belakang','Lingkar wajah'],
+ 'Putri · Set atasan dan rok':['Lebar dada','Panjang baju','Panjang rok'],
+ 'Putri · Atasan Pramuka':atasan,
+ 'Putri · Rok Pramuka':rok,
+ 'Putri · Rok':rok,
+ 'Songkok':['Lingkar kepala'],
+ 'Tas':['Tinggi','Lebar','Kedalaman'],
+ 'Lainnya':['Dimensi']
+}
+function petunjuk(name){
+ if(name.includes('Jilbab'))return 'Depan dari dagu ke ujung depan. Belakang dari puncak kepala ke ujung belakang. Ukur keliling bukaan wajah tanpa menarik kain.'
+ if(name.includes('Set atasan'))return 'Satu baris untuk satu ukuran set. Ukur lebar dada dari ketiak ke ketiak, panjang baju dari bahu ke kelim dan panjang rok dari tepi atas ban pinggang ke ujung bawah.'
+ if(templates[name]===rok)return 'Ukur panjang rok dari tepi atas ban pinggang ke ujung bawah, termasuk ban pinggang. Ukur keliling pinggang dan bagian pinggul terlebar.'
+ if(templates[name]===atasan)return 'Ukur lebar dada dari ketiak ke ketiak, panjang baju dari bahu ke kelim dan lengan dari bahu ke ujung lengan.'
+ return ''
+}
+for(const name in templates)find('#type').add(new Option(name,name))
+function field(value='',hint='cm'){
+ const el=document.createElement('input');el.value=value;el.placeholder=hint
+ if(hint==='cm'){el.inputMode='decimal';el.setAttribute('aria-label','Ukuran dalam cm')}
+ return el
+}
+function row(table,name=''){
+ const tr=table.tBodies[0].insertRow()
+ for(let j=0;j<table.rows[0].cells.length;j++)tr.insertCell().append(j?field():field(name,'Varian'))
+}
+function product(name){
+ const s=document.createElement('section')
+ s.innerHTML='<b>Produk</b><article><table><thead><tr><th>Varian</th></tr></thead><tbody></tbody></table></article><button data-act="row">+ Baris</button><button data-act="col">+ Kolom</button><button data-act="del">Hapus baris terakhir</button><button data-act="drop">Hapus kolom terakhir</button><label>Cara mengukur dan toleransi (opsional)</label><textarea rows="2" placeholder="Isi sesuai petunjuk penjahit atau pemasok"></textarea><button data-act="remove">Hapus produk</button>'
+ const table=s.querySelector('table')
+ s.firstChild.after(field(name,'Nama produk'))
+ for(const c of templates[name])table.rows[0].insertCell().append(field(c,'Judul kolom'))
+ s.firstChild.textContent=name.split(' · ')[0]
+ s.firstChild.style.color=name.startsWith('Putri')?'#702951':'#193450'
+ s.querySelector('textarea').value=petunjuk(name)
+ for(const v of (name.includes(' · ')?['S','M','L','XL']:['']))row(table,v)
+ main.append(s);return s
+}
+if(!main.children.length)for(const n of Object.keys(templates))if(n!=='Lainnya')product(n)
+find('#add').onclick=()=>product(find('#type').value).scrollIntoView({block:'center'})
+main.onclick=e=>{
+ const a=e.target.dataset.act;if(!a)return
+ const s=e.target.closest('section'),t=s.querySelector('table')
+ if(a==='row')row(t)
+ if(a==='col')for(const tr of t.rows)tr.insertCell().append(tr.rowIndex?field():field('','Judul kolom'))
+ if(a==='del'&&t.rows.length>2&&confirm('Hapus baris terakhir?'))t.deleteRow(-1)
+ if(a==='drop'&&t.rows[0].cells.length>2&&confirm('Hapus kolom terakhir?'))for(const tr of t.rows)tr.deleteCell(-1)
+ if(a==='remove'&&confirm('Hapus produk ini dari formulir?'))s.remove()
+}
+find('#save').onclick=()=>{
+ if(!main.children.length)return alert('Tambahkan produk terlebih dahulu.')
+ const page=document.documentElement.cloneNode(true)
+ page.querySelectorAll('input,textarea').forEach((el,i)=>{
+ const value=document.querySelectorAll('input,textarea')[i].value
+ if(el.tagName==='TEXTAREA')el.textContent=value
+ else el.setAttribute('value',value)
+ })
+ page.querySelector('select').replaceChildren()
+ const link=document.createElement('a')
+ link.download='Ukuran-SD-IST-'+Date.now()+'.html'
+ link.href=URL.createObjectURL(new Blob(['<!doctype html>',page.outerHTML],{type:'text/html;charset=utf-8'}))
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+</script></body></html>

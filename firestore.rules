@@ -1,0 +1,723 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — Toko SD IST Imam Syafi'i
+// ===============================================================
+//
+// Access Model:
+//   - Single authorized teacher UID (no public signup, no student accounts).
+//   - Zero-cost authorization check (no extra Firestore get() reads on Spark tier).
+//   - Public collections contain ONLY non-sensitive storefront data (no cost/modal,
+//     no supplier data, no buyer PII, no physical/reserved stock internals).
+//   - All writes and all private operational reads are strictly restricted to isTeacher().
+//   - Time fields accept Firestore `timestamp` or ISO 8601 `string` (max 40 chars).
+//
+// Public Read / Teacher Write Collections:
+//
+// 1. Collection: products/{productId}
+//    Read: Public when active == true; Teacher can read all (including inactive).
+//    Fields:
+//      - name: string (required, 1..150)
+//      - active: bool (required)
+//      - variants: list (required, 1..50) - public variant info (id, label, price, availableStock, active)
+//      - category or categoryId: string (at least one required, 1..100)
+//      - id: string (optional, 1..120)
+//      - slug: string (optional, 0..150)
+//      - categoryName: string (optional, 0..100)
+//      - description: string (optional, 0..3000)
+//      - gender: string (optional, enum: putra|putri|umum|Putra|Putri|Umum)
+//      - dayGroups: list (optional, max 10)
+//      - isSports: bool (optional)
+//      - isSetSingleSize: bool (optional)
+//      - isMandatoryBundle: bool (optional)
+//      - bundlePriceMode: string (optional, enum: fixed|sum_components)
+//      - bundleFixedPrice: number (optional, >= 0)
+//      - bundleComponents: list (optional, max 10)
+//      - featured: bool (optional)
+//      - sortOrder: number (optional)
+//      - images: list (optional, max 20)
+//      - media: list (optional, max 20)
+//      - primaryImage: map|null (optional, valid Cloudinary MediaRef)
+//      - sizeGuide: map|null (optional, published public copy only)
+//      - minPrice: number (optional, >= 0)
+//      - maxPrice: number (optional, >= 0)
+//      - totalAvailableStock: number (optional, >= 0)
+//      - createdAt: timestamp|string (optional, immutable on update)
+//      - updatedAt: timestamp|string (optional)
+//
+// 2. Collection: categories/{categoryId}
+//    Read: Public
+//    Fields:
+//      - title or name: string (at least one required, 1..100)
+//      - id: string (optional, 1..100)
+//      - slug: string (optional, 0..100)
+//      - description: string (optional, 0..500)
+//      - order / sortOrder: number (optional)
+//      - active: bool (optional)
+//      - image: map|null (optional, valid Cloudinary MediaRef)
+//      - createdAt: timestamp|string (optional, immutable on update)
+//      - updatedAt: timestamp|string (optional)
+//
+// 3. Collection: banners/{bannerId}
+//    Read: Public when active == true; Teacher can read all.
+//    Fields:
+//      - title: string (required, 1..150)
+//      - active: bool (required)
+//      - id: string (optional, 1..120)
+//      - description: string (optional, 0..500)
+//      - buttonLabel / ctaLabel: string (optional, 0..80)
+//      - buttonTarget / ctaTarget: string (optional, 0..300)
+//      - order / sortOrder: number (optional)
+//      - image: map|null (optional, valid Cloudinary MediaRef)
+//      - createdAt: timestamp|string (optional, immutable on update)
+//      - updatedAt: timestamp|string (optional)
+//
+// 4. Collection: publicSettings/{docId} (e.g. 'store')
+//    Read: Public
+//    Fields:
+//      - storeName: string (optional, 1..150)
+//      - tagline: string (optional, 0..200)
+//      - address: string (optional, 0..500)
+//      - whatsappNumber / whatsapp: string (optional, 0..30)
+//      - serviceHours / pickupHours: string (optional, 0..300)
+//      - pickupInfo: string (optional, 0..1000)
+//      - orderGuide: string (optional, 0..3000)
+//      - timezone: string (optional, 0..60)
+//      - bankAccountInfo: string (optional, 0..500)
+//      - cashEnabled / transferEnabled / qrisEnabled: bool (optional)
+//      - logo: map|null (optional, valid Cloudinary MediaRef)
+//      - qrisImage: map|null (optional, valid Cloudinary MediaRef)
+//      - paymentMethods: list|map (optional)
+//      - bankAccounts: list (optional, max 10)
+//      - featuredProductIds: list (optional, max 20)
+//      - createdAt: timestamp|string (optional, immutable on update)
+//      - updatedAt: timestamp|string (optional)
+//
+// Teacher-Only Collections (Read & Write restricted to isTeacher()):
+//
+// 5. Collection: mediaAssets/{assetId}
+//    Fields: id, url (required, https://), public_id (required, immutable on update),
+//            resource_type (required), slot (required), version, width, height,
+//            bytes (<= 5MB), format, alt, references (list, must be empty to delete),
+//            originalFilename, createdAt, updatedAt.
+//
+// 6. Collection: inventory/{docId}
+//    Fields: id, productId, variantId, physicalStock, paidUnpicked, availableStock
+//            (invariant: availableStock == physicalStock - paidUnpicked, all >= 0),
+//            unitCost, averageCost, lowStockThreshold, damagedStock, sku,
+//            productName, variantLabel, createdAt, updatedAt.
+//
+// 7. Collection: purchases/{docId}
+//    Fields: id, supplier, items, status, paymentStatus, reference, purchaseDate,
+//            totalCost, notes, createdAt, updatedAt.
+//
+// 8. Collection: receipts/{docId}
+//    Fields: id, purchaseId (immutable on update), purchaseReference, actionId,
+//            items, receivedDate, reference, notes, totalReceivedQty,
+//            totalReceivedCost, createdAt, updatedAt.
+//
+// 9. Collection: sales/{docId}
+//    Fields: id, items, paymentStatus, pickupStatus, paymentMethod, totalAmount,
+//            orderNumber, source, buyerName, buyerPhone, studentName, studentClass,
+//            totalCogs, grossProfit, processedActionIds, paidAt, pickedUpAt,
+//            actionId, notes, createdAt, updatedAt.
+//
+// 10. Collection: movements/{docId}
+//     Fields: id, productId, variantId, type, quantity, reason, referenceId,
+//             referenceType, unitCost, physicalDelta, paidUnpickedDelta,
+//             availableDelta, physicalAfter, paidUnpickedAfter, availableAfter,
+//             createdAt, updatedAt.
+//
+// 11. Collection: reversals/{docId}
+//     Fields: id, originalSaleId (immutable on update), orderNumber, type, items,
+//             refundAmount, cogsReversed, reason, resellable, actionId,
+//             reversedAt, createdAt, updatedAt.
+//
+// 12. Collection: sizeGuideDrafts/{docId}
+//     Fields: productId, title, subtitle, template, accent, gender, unit,
+//             columns, rows, points, howToMeasure, tolerance, toleranceNote,
+//             guideImage, isDemoData, published, createdAt, updatedAt.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // IMPORTANT: Replace 'REPLACE_WITH_TEACHER_UID' with the actual Firebase Auth UID
+    // of the authorized teacher account before deploying to production!
+    // Zero-cost check (no Firestore get() read charges on Spark free tier).
+    function isTeacher() {
+      return isAuthenticated() &&
+             request.auth.uid in ['REPLACE_WITH_TEACHER_UID'];
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function immutableCreatedAtUnchanged() {
+      return !('createdAt' in resource.data) ||
+             (('createdAt' in request.resource.data) &&
+              request.resource.data.createdAt == resource.data.createdAt);
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || validString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidOptionalNumber(data, field) {
+      return !(field in data) || data[field] is number;
+    }
+
+    function isValidOptionalNonNegativeNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isValidOptionalTimestampOrIsoString(data, field) {
+      return !(field in data) ||
+             data[field] is timestamp ||
+             validString(data[field], 1, 40);
+    }
+
+    function isValidOptionalTimestampOrIsoStringOrNull(data, field) {
+      return !(field in data) ||
+             data[field] == null ||
+             data[field] is timestamp ||
+             validString(data[field], 1, 40);
+    }
+
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || (data[field] is list && data[field].size() <= maxSize);
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string &&
+             url.size() >= 10 &&
+             url.size() <= 1000 &&
+             url.matches('^https://.*');
+    }
+
+    // Validate a Cloudinary media reference map stored inside documents
+    function isValidMediaRef(media) {
+      return media is map &&
+             hasRequiredFields(media, ['url', 'public_id']) &&
+             hasOnlyAllowedFields(media, [
+               'url', 'public_id', 'resource_type', 'version',
+               'width', 'height', 'bytes', 'format', 'alt',
+               'isPrimary', 'order', 'uploadedAt'
+             ]) &&
+             isValidHttpsUrl(media.url) &&
+             validString(media.public_id, 1, 300) &&
+             (!('resource_type' in media) || media.resource_type in ['image', 'raw', 'video']) &&
+             (!('version' in media) || (media.version is number && media.version >= 0) || validString(media.version, 1, 50)) &&
+             (!('width' in media) || (media.width is number && media.width >= 0 && media.width <= 20000)) &&
+             (!('height' in media) || (media.height is number && media.height >= 0 && media.height <= 20000)) &&
+             (!('bytes' in media) || (media.bytes is number && media.bytes >= 0 && media.bytes <= 5242880)) &&
+             (!('format' in media) || media.format in ['jpg', 'jpeg', 'png', 'webp', 'svg']) &&
+             (!('alt' in media) || validString(media.alt, 0, 300)) &&
+             (!('isPrimary' in media) || media.isPrimary is bool) &&
+             (!('order' in media) || media.order is number) &&
+             isValidOptionalTimestampOrIsoString(media, 'uploadedAt');
+    }
+
+    function isValidOptionalMediaRef(data, field) {
+      return !(field in data) || data[field] == null || isValidMediaRef(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    // Public product document — strictly excludes cost/modal, supplier, and buyer PII
+    function isValidProduct(data) {
+      return hasRequiredFields(data, ['name', 'active', 'variants']) &&
+             (('category' in data && validString(data.category, 1, 100)) ||
+              ('categoryId' in data && validString(data.categoryId, 1, 100))) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'name', 'slug', 'category', 'categoryId', 'categoryName',
+               'description', 'gender', 'dayGroups',
+               'isSports', 'isSetSingleSize', 'isMandatoryBundle',
+               'bundlePriceMode', 'bundleFixedPrice', 'bundleComponents',
+               'active', 'featured', 'sortOrder',
+               'variants', 'images', 'media', 'primaryImage', 'sizeGuide',
+               'minPrice', 'maxPrice', 'totalAvailableStock',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.name, 1, 150) &&
+             isValidOptionalString(data, 'category', 1, 100) &&
+             isValidOptionalString(data, 'categoryId', 1, 100) &&
+             data.active is bool &&
+             data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 50 &&
+             isValidOptionalString(data, 'slug', 0, 150) &&
+             isValidOptionalString(data, 'categoryName', 0, 100) &&
+             isValidOptionalString(data, 'description', 0, 3000) &&
+             (!('gender' in data) || data.gender in ['putra', 'putri', 'umum', 'Putra', 'Putri', 'Umum']) &&
+             isValidOptionalList(data, 'dayGroups', 10) &&
+             isValidOptionalBool(data, 'isSports') &&
+             isValidOptionalBool(data, 'isSetSingleSize') &&
+             isValidOptionalBool(data, 'isMandatoryBundle') &&
+             (!('bundlePriceMode' in data) || data.bundlePriceMode in ['fixed', 'sum_components']) &&
+             isValidOptionalNonNegativeNumber(data, 'bundleFixedPrice') &&
+             isValidOptionalList(data, 'bundleComponents', 10) &&
+             isValidOptionalBool(data, 'featured') &&
+             isValidOptionalNumber(data, 'sortOrder') &&
+             isValidOptionalList(data, 'images', 20) &&
+             isValidOptionalList(data, 'media', 20) &&
+             isValidOptionalMediaRef(data, 'primaryImage') &&
+             (!('sizeGuide' in data) || data.sizeGuide == null || data.sizeGuide is map) &&
+             isValidOptionalNonNegativeNumber(data, 'minPrice') &&
+             isValidOptionalNonNegativeNumber(data, 'maxPrice') &&
+             isValidOptionalNonNegativeNumber(data, 'totalAvailableStock') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidCategory(data) {
+      return (('title' in data && validString(data.title, 1, 100)) ||
+              ('name' in data && validString(data.name, 1, 100))) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'title', 'name', 'slug', 'description',
+               'order', 'sortOrder', 'active', 'image',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 100) &&
+             isValidOptionalString(data, 'title', 1, 100) &&
+             isValidOptionalString(data, 'name', 1, 100) &&
+             isValidOptionalString(data, 'slug', 0, 100) &&
+             isValidOptionalString(data, 'description', 0, 500) &&
+             isValidOptionalNumber(data, 'order') &&
+             isValidOptionalNumber(data, 'sortOrder') &&
+             isValidOptionalBool(data, 'active') &&
+             isValidOptionalMediaRef(data, 'image') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidBanner(data) {
+      return hasRequiredFields(data, ['title', 'active']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'title', 'description',
+               'buttonLabel', 'buttonTarget', 'ctaLabel', 'ctaTarget',
+               'active', 'order', 'sortOrder', 'image',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.title, 1, 150) &&
+             data.active is bool &&
+             isValidOptionalString(data, 'description', 0, 500) &&
+             isValidOptionalString(data, 'buttonLabel', 0, 80) &&
+             isValidOptionalString(data, 'buttonTarget', 0, 300) &&
+             isValidOptionalString(data, 'ctaLabel', 0, 80) &&
+             isValidOptionalString(data, 'ctaTarget', 0, 300) &&
+             isValidOptionalNumber(data, 'order') &&
+             isValidOptionalNumber(data, 'sortOrder') &&
+             isValidOptionalMediaRef(data, 'image') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidPublicSettings(data) {
+      return hasOnlyAllowedFields(data, [
+               'storeName', 'tagline', 'address',
+               'whatsappNumber', 'whatsapp',
+               'serviceHours', 'pickupHours', 'pickupInfo', 'orderGuide', 'timezone',
+               'bankAccountInfo', 'cashEnabled', 'transferEnabled', 'qrisEnabled',
+               'logo', 'qrisImage',
+               'paymentMethods', 'bankAccounts', 'featuredProductIds',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'storeName', 1, 150) &&
+             isValidOptionalString(data, 'tagline', 0, 200) &&
+             isValidOptionalString(data, 'address', 0, 500) &&
+             isValidOptionalString(data, 'whatsappNumber', 0, 30) &&
+             isValidOptionalString(data, 'whatsapp', 0, 30) &&
+             isValidOptionalString(data, 'serviceHours', 0, 300) &&
+             isValidOptionalString(data, 'pickupHours', 0, 300) &&
+             isValidOptionalString(data, 'pickupInfo', 0, 1000) &&
+             isValidOptionalString(data, 'orderGuide', 0, 3000) &&
+             isValidOptionalString(data, 'timezone', 0, 60) &&
+             isValidOptionalString(data, 'bankAccountInfo', 0, 500) &&
+             isValidOptionalBool(data, 'cashEnabled') &&
+             isValidOptionalBool(data, 'transferEnabled') &&
+             isValidOptionalBool(data, 'qrisEnabled') &&
+             isValidOptionalMediaRef(data, 'logo') &&
+             isValidOptionalMediaRef(data, 'qrisImage') &&
+             (!('paymentMethods' in data) ||
+               (data.paymentMethods is list && data.paymentMethods.size() <= 10) ||
+               data.paymentMethods is map) &&
+             isValidOptionalList(data, 'bankAccounts', 10) &&
+             isValidOptionalList(data, 'featuredProductIds', 20) &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidMediaAsset(data) {
+      return hasRequiredFields(data, ['url', 'public_id', 'resource_type', 'slot']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'url', 'public_id', 'resource_type', 'version',
+               'width', 'height', 'bytes', 'format', 'alt',
+               'slot', 'references', 'originalFilename',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 300) &&
+             isValidHttpsUrl(data.url) &&
+             validString(data.public_id, 1, 300) &&
+             data.resource_type in ['image', 'raw', 'video'] &&
+             data.slot in ['products', 'categories', 'banners', 'logo', 'qris', 'sizeGuide'] &&
+             (!('version' in data) || (data.version is number && data.version >= 0) || validString(data.version, 1, 50)) &&
+             (!('width' in data) || (data.width is number && data.width >= 0 && data.width <= 20000)) &&
+             (!('height' in data) || (data.height is number && data.height >= 0 && data.height <= 20000)) &&
+             (!('bytes' in data) || (data.bytes is number && data.bytes >= 0 && data.bytes <= 5242880)) &&
+             (!('format' in data) || data.format in ['jpg', 'jpeg', 'png', 'webp', 'svg']) &&
+             isValidOptionalString(data, 'alt', 0, 300) &&
+             isValidOptionalList(data, 'references', 100) &&
+             isValidOptionalString(data, 'originalFilename', 0, 255) &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidInventory(data) {
+      return hasRequiredFields(data, [
+               'productId', 'variantId', 'physicalStock', 'paidUnpicked', 'availableStock'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'productId', 'variantId', 'sku', 'productName', 'variantLabel',
+               'physicalStock', 'paidUnpicked', 'availableStock', 'damagedStock',
+               'unitCost', 'averageCost', 'lowStockThreshold',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 220) &&
+             validString(data.productId, 1, 100) &&
+             validString(data.variantId, 1, 100) &&
+             data.physicalStock is number && data.physicalStock >= 0 &&
+             data.paidUnpicked is number && data.paidUnpicked >= 0 &&
+             data.availableStock is number && data.availableStock >= 0 &&
+             data.availableStock == data.physicalStock - data.paidUnpicked &&
+             isValidOptionalString(data, 'sku', 0, 100) &&
+             isValidOptionalString(data, 'productName', 0, 150) &&
+             isValidOptionalString(data, 'variantLabel', 0, 100) &&
+             isValidOptionalNonNegativeNumber(data, 'damagedStock') &&
+             isValidOptionalNonNegativeNumber(data, 'unitCost') &&
+             isValidOptionalNonNegativeNumber(data, 'averageCost') &&
+             isValidOptionalNonNegativeNumber(data, 'lowStockThreshold') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidPurchase(data) {
+      return hasRequiredFields(data, ['supplier', 'items', 'status', 'paymentStatus']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'supplier', 'reference', 'purchaseDate', 'items',
+               'status', 'paymentStatus', 'totalCost', 'notes',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.supplier, 1, 150) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.status in ['ordered', 'partial', 'completed', 'received', 'cancelled'] &&
+             data.paymentStatus in ['unpaid', 'partial', 'paid'] &&
+             isValidOptionalString(data, 'reference', 0, 100) &&
+             isValidOptionalTimestampOrIsoString(data, 'purchaseDate') &&
+             isValidOptionalNonNegativeNumber(data, 'totalCost') &&
+             isValidOptionalString(data, 'notes', 0, 1000) &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidReceipt(data) {
+      return hasRequiredFields(data, ['purchaseId', 'items']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'purchaseId', 'purchaseReference', 'actionId',
+               'receivedDate', 'reference', 'items',
+               'totalReceivedQty', 'totalReceivedCost', 'notes',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.purchaseId, 1, 100) &&
+             isValidOptionalString(data, 'purchaseReference', 0, 100) &&
+             isValidOptionalString(data, 'actionId', 0, 120) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             isValidOptionalTimestampOrIsoString(data, 'receivedDate') &&
+             isValidOptionalString(data, 'reference', 0, 100) &&
+             isValidOptionalNonNegativeNumber(data, 'totalReceivedQty') &&
+             isValidOptionalNonNegativeNumber(data, 'totalReceivedCost') &&
+             isValidOptionalString(data, 'notes', 0, 1000) &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidSale(data) {
+      return hasRequiredFields(data, [
+               'items', 'paymentStatus', 'pickupStatus', 'paymentMethod', 'totalAmount'
+             ]) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'orderNumber', 'source', 'items',
+               'paymentStatus', 'pickupStatus', 'paymentMethod',
+               'totalAmount', 'totalCogs', 'grossProfit',
+               'buyerName', 'buyerPhone', 'studentName', 'studentClass',
+               'processedActionIds', 'paidAt', 'pickedUpAt', 'actionId', 'notes',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.paymentStatus in ['unpaid', 'paid', 'cancelled_unpaid', 'cancelled', 'refunded'] &&
+             data.pickupStatus in ['pending', 'picked_up', 'cancelled'] &&
+             data.paymentMethod in ['cash', 'transfer', 'qris'] &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             isValidOptionalString(data, 'orderNumber', 0, 60) &&
+             (!('source' in data) || data.source in ['whatsapp', 'store', 'direct']) &&
+             isValidOptionalNonNegativeNumber(data, 'totalCogs') &&
+             isValidOptionalNumber(data, 'grossProfit') &&
+             isValidOptionalString(data, 'buyerName', 0, 150) &&
+             isValidOptionalString(data, 'buyerPhone', 0, 40) &&
+             isValidOptionalString(data, 'studentName', 0, 150) &&
+             isValidOptionalString(data, 'studentClass', 0, 40) &&
+             isValidOptionalList(data, 'processedActionIds', 50) &&
+             isValidOptionalTimestampOrIsoStringOrNull(data, 'paidAt') &&
+             isValidOptionalTimestampOrIsoStringOrNull(data, 'pickedUpAt') &&
+             isValidOptionalString(data, 'actionId', 0, 120) &&
+             isValidOptionalString(data, 'notes', 0, 1000) &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidMovement(data) {
+      return hasRequiredFields(data, ['productId', 'variantId', 'type', 'quantity']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'productId', 'variantId', 'type', 'quantity',
+               'reason', 'referenceId', 'referenceType', 'unitCost',
+               'physicalDelta', 'paidUnpickedDelta', 'availableDelta',
+               'physicalAfter', 'paidUnpickedAfter', 'availableAfter',
+               'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.productId, 1, 100) &&
+             validString(data.variantId, 1, 100) &&
+             data.type in [
+               'initial', 'adjustment', 'receipt',
+               'sale_paid', 'sale_picked', 'sale_picked_up', 'sale_paid_and_picked_up',
+               'cancel_paid', 'reversal_cancel', 'reversal_return',
+               'return_resellable', 'return_damaged'
+             ] &&
+             data.quantity is number &&
+             isValidOptionalString(data, 'reason', 0, 500) &&
+             isValidOptionalString(data, 'referenceId', 0, 120) &&
+             isValidOptionalString(data, 'referenceType', 0, 50) &&
+             isValidOptionalNonNegativeNumber(data, 'unitCost') &&
+             isValidOptionalNumber(data, 'physicalDelta') &&
+             isValidOptionalNumber(data, 'paidUnpickedDelta') &&
+             isValidOptionalNumber(data, 'availableDelta') &&
+             isValidOptionalNonNegativeNumber(data, 'physicalAfter') &&
+             isValidOptionalNonNegativeNumber(data, 'paidUnpickedAfter') &&
+             isValidOptionalNonNegativeNumber(data, 'availableAfter') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidReversal(data) {
+      return hasRequiredFields(data, ['originalSaleId', 'type', 'items', 'refundAmount']) &&
+             hasOnlyAllowedFields(data, [
+               'id', 'originalSaleId', 'orderNumber', 'type', 'items', 'refundAmount',
+               'cogsReversed', 'reason', 'resellable', 'actionId',
+               'reversedAt', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidOptionalString(data, 'id', 1, 120) &&
+             validString(data.originalSaleId, 1, 100) &&
+             isValidOptionalString(data, 'orderNumber', 0, 60) &&
+             data.type in ['cancel_paid_unpicked', 'cancel_before_pickup', 'return_after_pickup'] &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.refundAmount is number && data.refundAmount >= 0 &&
+             isValidOptionalNonNegativeNumber(data, 'cogsReversed') &&
+             isValidOptionalString(data, 'reason', 0, 500) &&
+             isValidOptionalBool(data, 'resellable') &&
+             isValidOptionalString(data, 'actionId', 0, 120) &&
+             isValidOptionalTimestampOrIsoString(data, 'reversedAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    function isValidSizeGuideDraft(data) {
+      return hasRequiredFields(data, ['productId', 'columns', 'rows']) &&
+             hasOnlyAllowedFields(data, [
+               'productId', 'title', 'subtitle', 'template', 'accent', 'gender', 'unit',
+               'columns', 'rows', 'points', 'howToMeasure', 'tolerance', 'toleranceNote',
+               'guideImage', 'isDemoData', 'published', 'createdAt', 'updatedAt'
+             ]) &&
+             validString(data.productId, 1, 100) &&
+             isValidOptionalString(data, 'title', 0, 150) &&
+             isValidOptionalString(data, 'subtitle', 0, 200) &&
+             data.columns is list && data.columns.size() <= 20 &&
+             data.rows is list && data.rows.size() <= 50 &&
+             isValidOptionalList(data, 'points', 20) &&
+             (!('template' in data) || data.template in ['baju', 'jilbab', 'rok-celana', 'celana_rok', 'set', 'songkok', 'tas', 'kustom']) &&
+             (!('accent' in data) || data.accent in ['putra', 'putri', 'umum', 'Putra', 'Putri', 'Umum']) &&
+             (!('gender' in data) || data.gender in ['putra', 'putri', 'umum', 'Putra', 'Putri', 'Umum']) &&
+             (!('unit' in data) || data.unit in ['cm']) &&
+             isValidOptionalString(data, 'howToMeasure', 0, 2000) &&
+             isValidOptionalString(data, 'tolerance', 0, 200) &&
+             isValidOptionalString(data, 'toleranceNote', 0, 300) &&
+             isValidOptionalMediaRef(data, 'guideImage') &&
+             isValidOptionalBool(data, 'isDemoData') &&
+             isValidOptionalBool(data, 'published') &&
+             isValidOptionalTimestampOrIsoString(data, 'createdAt') &&
+             isValidOptionalTimestampOrIsoString(data, 'updatedAt');
+    }
+
+    // ===============================================================
+    // Public Read / Teacher Write Collections
+    // ===============================================================
+
+    match /products/{productId} {
+      // Public queries MUST filter with where('active', '==', true).
+      allow read: if resource.data.active == true || isTeacher();
+      allow create: if isTeacher() && isValidProduct(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidProduct(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isTeacher() && isValidCategory(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidCategory(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /banners/{bannerId} {
+      // Public queries MUST filter with where('active', '==', true).
+      allow read: if resource.data.active == true || isTeacher();
+      allow create: if isTeacher() && isValidBanner(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidBanner(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /publicSettings/{docId} {
+      allow read: if true;
+      allow create: if isTeacher() && isValidPublicSettings(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidPublicSettings(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    // ===============================================================
+    // Teacher-Only Operational & Media Collections
+    // ===============================================================
+
+    match /mediaAssets/{assetId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidMediaAsset(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidMediaAsset(request.resource.data) &&
+                       immutableCreatedAtUnchanged() &&
+                       areImmutableFieldsUnchanged(['public_id']);
+      // PRD 7.1: Reject permanent deletion while asset is still referenced.
+      allow delete: if isTeacher() &&
+                       (!('references' in resource.data) ||
+                        (resource.data.references is list && resource.data.references.size() == 0));
+    }
+
+    match /inventory/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidInventory(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidInventory(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /purchases/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidPurchase(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidPurchase(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /receipts/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidReceipt(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidReceipt(request.resource.data) &&
+                       immutableCreatedAtUnchanged() &&
+                       areImmutableFieldsUnchanged(['purchaseId']);
+      allow delete: if isTeacher();
+    }
+
+    match /sales/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidSale(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidSale(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /movements/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidMovement(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidMovement(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    match /reversals/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidReversal(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidReversal(request.resource.data) &&
+                       immutableCreatedAtUnchanged() &&
+                       areImmutableFieldsUnchanged(['originalSaleId']);
+      allow delete: if isTeacher();
+    }
+
+    match /sizeGuideDrafts/{docId} {
+      allow read: if isTeacher();
+      allow create: if isTeacher() && isValidSizeGuideDraft(request.resource.data);
+      allow update: if isTeacher() &&
+                       isValidSizeGuideDraft(request.resource.data) &&
+                       immutableCreatedAtUnchanged();
+      allow delete: if isTeacher();
+    }
+
+    // ===============================================================
+    // Default Deny All Other Paths
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
