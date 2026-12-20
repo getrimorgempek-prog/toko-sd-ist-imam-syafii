@@ -1,8 +1,9 @@
-import type { Request, Response } from 'express';
-import { createServerApp } from '../server/app';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createMediaServerApp } from '../server/app.ts';
+import { loadServerConfig } from '../server/config.ts';
 
-const app = createServerApp();
+const app = createMediaServerApp({ config: loadServerConfig(process.env) });
 
-export default function handler(req: Request, res: Response) {
-  return app(req, res);
+export default function handler(req: IncomingMessage, res: ServerResponse): void {
+  app(req as never, res as never);
 }
