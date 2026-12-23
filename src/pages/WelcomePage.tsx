@@ -1,116 +1,151 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import { prefersReducedMotion } from '../utils/motion';
 
-const V8_WELCOME_HERO =
-  '/assets/v8/7106d2267f0fa7f60605733bf95fd028bd8ff3419dee1b3fb005c5073a14ddbc.png';
-const V8_SCHOOL_LOGO =
-  '/assets/v8/ab9da33cd4795399e114beb685dbff2b43007f9474a0db827014e9638089e27b.png';
-
-type WelcomePhase = 'intro' | 'exiting' | 'main';
+const LOADING_DURATION_MS = 5000;
+const DOT_INTERVAL_MS = 350;
 
 export function WelcomePage() {
-  const { settings, banners, isDemo } = useStore();
-  const heroImgRef = useRef<HTMLImageElement>(null);
-  const [photoReady, setPhotoReady] = useState(false);
-  const [phase, setPhase] = useState<WelcomePhase>('intro');
+  const { settings } = useStore();
+  const [reducedMotion] = useState(() => prefersReducedMotion());
+  const [isReady, setIsReady] = useState(false);
+  const [dotStep, setDotStep] = useState(1);
 
-  const activeBanner = banners.find((b) => b.active) || banners[0];
-  const heroImageUrl = activeBanner?.image?.url
-    ? buildOptimizedCloudinaryUrl(activeBanner.image.url, { width: 1080, crop: 'limit' })
-    : V8_WELCOME_HERO;
+  const base = import.meta.env.BASE_URL || '/';
+  const mobileBgUrl = `${base}assets/welcome/layar-pembuka-mobile-clean.jpg`;
+  const desktopBgUrl = `${base}assets/welcome/layar-pembuka-desktop-clean.jpg`;
+  const defaultLogoUrl = `${base}assets/v8/ab9da33cd4795399e114beb685dbff2b43007f9474a0db827014e9638089e27b.png`;
 
   const logoUrl = settings.logo?.url
     ? buildOptimizedCloudinaryUrl(settings.logo.url, { width: 192, crop: 'fit' })
-    : V8_SCHOOL_LOGO;
+    : defaultLogoUrl;
 
+  // Timer tunggal 5.000 ms (dependency kosong agar tidak reset saat komponen dirender ulang)
   useEffect(() => {
-    setPhotoReady(false);
-    if (heroImgRef.current?.complete && heroImgRef.current.naturalWidth > 0) {
-      setPhotoReady(true);
-    }
-  }, [heroImageUrl]);
+    const doneTimer = window.setTimeout(() => {
+      setIsReady(true);
+    }, LOADING_DURATION_MS);
 
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      const reducedTimer = window.setTimeout(() => setPhase('main'), 1200);
-      return () => window.clearTimeout(reducedTimer);
+    let dotTimer: number | null = null;
+    if (!reducedMotion) {
+      dotTimer = window.setInterval(() => {
+        setDotStep((prev) => (prev >= 3 ? 1 : prev + 1));
+      }, DOT_INTERVAL_MS);
     }
-    const exitTimer = window.setTimeout(() => setPhase('exiting'), 1490);
-    const mainTimer = window.setTimeout(() => setPhase('main'), 1750);
+
     return () => {
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(mainTimer);
+      window.clearTimeout(doneTimer);
+      if (dotTimer !== null) {
+        window.clearInterval(dotTimer);
+      }
     };
-  }, []);
-
-  const showHero = phase === 'main' && photoReady;
+  }, [reducedMotion]);
 
   return (
-    <div className="welcome-page">
-      <div className="welcome-shell" data-welcome-phase={phase}>
-        {/* Layer intro: logo sekolah + ucapan di latar navy solid; fade-out bersih sebelum foto tampil */}
-        {phase !== 'main' && (
-          <div
-            className={`welcome-intro-stage ${phase === 'exiting' ? 'is-exiting' : ''}`}
-            data-testid="welcome-intro-stage"
-            data-phase={phase}
-          >
+    <div className="welcome-sage-page">
+      <div className="welcome-sage-shell" data-welcome-ready={isReady ? 'true' : 'false'}>
+        {/* Lapisan 1: Latar fotografi bersih responsif (HP & desktop) */}
+        <picture className="welcome-bg-picture welcome-anim-bg" aria-hidden="true">
+          <source media="(min-width: 768px)" srcSet={desktopBgUrl} />
+          <img
+            src={mobileBgUrl}
+            alt=""
+            className="welcome-bg-img"
+            decoding="async"
+          />
+        </picture>
+
+        {/* Lapisan 2: Motif lengkung Islami transparan */}
+        <svg
+          className="welcome-arch-svg welcome-anim-bg"
+          viewBox="0 0 390 844"
+          preserveAspectRatio="xMidYMin slice"
+          aria-hidden="true"
+        >
+          <path
+            d="M 195 36 C 170 76, 128 84, 120 118 C 72 130, 56 172, 56 214 C 24 236, 14 274, 14 328 L 14 844 L 376 844 L 376 328 C 376 274, 366 236, 334 214 C 334 172, 318 130, 270 118 C 262 84, 220 76, 195 36 Z"
+            fill="none"
+            stroke="rgba(255, 255, 255, 0.22)"
+            strokeWidth="12"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        {/* Gradasi lembut bagian atas & bawah agar teks & indikator selalu terbaca */}
+        <div className="welcome-sage-scrim" aria-hidden="true" />
+
+        {/* Lapisan 3: Logo, teks kecil, kaligrafi Arab, dan nama sekolah besar */}
+        <div className="welcome-sage-header">
+          <div className="welcome-sage-brand welcome-anim-logo">
             <img
               src={logoUrl}
               alt="Logo SD IST Imam Syafi'i"
-              className="welcome-center-logo welcome-seq-1"
+              className="welcome-sage-logo"
               data-testid="welcome-logo"
             />
-            <p className="welcome-greeting welcome-seq-2" data-testid="welcome-greeting">
-              AHLAN WASAHLAN DI SD IST IMAM SYAFI&apos;I
-            </p>
+            <div className="welcome-sage-logo-caption">
+              <div>SD IST Imam Syafi&apos;i</div>
+              <div>Tulungagung</div>
+            </div>
           </div>
-        )}
 
-        <div className="welcome-hero">
-          <img
-            ref={heroImgRef}
-            src={heroImageUrl}
-            alt="Siswa SD IST Imam Syafi'i mengenakan seragam sekolah"
-            className={`welcome-hero-img ${showHero ? 'is-visible' : ''}`}
-            onLoad={() => setPhotoReady(true)}
-            onError={() => setPhotoReady(true)}
-          />
-          <div className="welcome-hero-scrim" aria-hidden="true" />
+          <div
+            className="welcome-sage-arabic welcome-anim-arabic"
+            dir="rtl"
+            lang="ar"
+            data-testid="welcome-arabic"
+          >
+            أَهْلًا وَسَهْلًا
+          </div>
 
-          {isDemo && (
-            <span
-              className="welcome-demo-pill welcome-demo-corner"
-              title="Data contoh lokal — belum terhubung Firebase"
-            >
-              Mode Demo
-            </span>
-          )}
+          <h1 className="welcome-sage-title welcome-anim-title" data-testid="welcome-title">
+            <span>SD IST Imam Syafi&apos;i</span>
+            <span>Tulungagung</span>
+          </h1>
         </div>
 
-        <div className="welcome-content">
-          {phase === 'main' && (
-            <>
-              <div className="welcome-brand-copy welcome-main-copy">
-                <h1 className="welcome-title">
-                  <span>Toko SD IST</span>
-                  <span>Imam Syafi’i</span>
-                </h1>
-                <p className="welcome-subtitle">Pilih dari rumah, ambil di sekolah.</p>
+        {/* Lapisan 4: Indikator loading 5 detik / Tombol Jelajahi toko */}
+        <div className="welcome-sage-footer">
+          {!isReady ? (
+            <div className="welcome-loading-block" data-testid="welcome-loading-block">
+              <div
+                className="welcome-loading-label"
+                role="status"
+                aria-live="polite"
+                data-testid="welcome-loading"
+              >
+                <span>Sedang memuat</span>
+                {!reducedMotion && (
+                  <span className="welcome-dots" aria-hidden="true">
+                    <span className={dotStep >= 1 ? 'is-on' : ''}>.</span>
+                    <span className={dotStep >= 2 ? 'is-on' : ''}>.</span>
+                    <span className={dotStep >= 3 ? 'is-on' : ''}>.</span>
+                  </span>
+                )}
               </div>
 
-              <Link
-                to="/beranda"
-                className="welcome-cta welcome-main-cta"
-                data-testid="welcome-explore-btn"
+              <div
+                className="welcome-progress-track"
+                role="progressbar"
+                aria-label="Memuat toko sekolah"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                data-testid="welcome-progress"
               >
-                <span>Jelajahi toko</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </>
+                <div className="welcome-progress-fill" />
+              </div>
+            </div>
+          ) : (
+            <Link
+              to="/beranda"
+              className="welcome-cta-sage"
+              data-testid="welcome-explore-btn"
+            >
+              <span>Jelajahi toko</span>
+              <span aria-hidden="true">→</span>
+            </Link>
           )}
         </div>
       </div>

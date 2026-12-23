@@ -151,12 +151,12 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // IMPORTANT: Replace 'REPLACE_WITH_TEACHER_UID' with the actual Firebase Auth UID
+    // IMPORTANT: Replace 'CE7NhPH4nvYsfKDi3J8p8eTykld2' with the actual Firebase Auth UID
     // of the authorized teacher account before deploying to production!
     // Zero-cost check (no Firestore get() read charges on Spark free tier).
     function isTeacher() {
       return isAuthenticated() &&
-             request.auth.uid in ['REPLACE_WITH_TEACHER_UID'];
+             request.auth.uid in ['CE7NhPH4nvYsfKDi3J8p8eTykld2'];
     }
 
     function hasRequiredFields(data, fields) {

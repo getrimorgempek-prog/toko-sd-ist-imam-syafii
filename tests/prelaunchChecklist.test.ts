@@ -61,7 +61,7 @@ describe('Tahap 13 — Daftar Periksa Konfigurasi Pra-Terbit', () => {
 
     expect(rules).toContain('allow read, write: if false;');
     expect(rules).toContain('function isTeacher()');
-    expect(rules).toContain('REPLACE_WITH_TEACHER_UID');
+    expect(rules).toMatch(/request\.auth\.uid\s+in\s+\[[^\]]+\]/);
 
     const collections = [
       'products',

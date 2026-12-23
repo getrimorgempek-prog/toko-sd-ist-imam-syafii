@@ -20,101 +20,204 @@
   --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* === Tahap 1: Layar Sambutan V8 (01 / Selamat datang) === */
-.welcome-page {
+/* === Redesign Layar Sambutan: Tema Sage (Layar Pembuka.png) === */
+.welcome-sage-page {
   min-height: 100dvh;
-  background: var(--navy-welcome);
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
+  width: 100%;
+  background: #7d876e;
+  overflow: hidden;
 }
 
-.welcome-shell {
+.welcome-sage-shell {
+  position: relative;
   width: 100%;
-  max-width: 480px;
   min-height: 100dvh;
-  background: var(--navy-welcome);
-  color: #ffffff;
+  background: #7d876e;
+  color: #f4f1ea;
   display: flex;
   flex-direction: column;
-  position: relative;
+  justify-content: space-between;
   overflow: hidden;
 }
 
-.welcome-hero {
-  position: relative;
-  width: 100%;
-  height: 540px;
-  max-height: 66.67dvh;
-  min-height: 410px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: var(--navy-welcome);
-}
-
-.welcome-hero-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  opacity: 0;
-  transition: opacity 280ms var(--motion-ease);
-}
-
-.welcome-hero-img.is-visible {
-  opacity: 1;
-}
-
-.welcome-hero-scrim {
+.welcome-bg-picture {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(25, 52, 80, 0.24) 0%, rgba(25, 52, 80, 0) 28%),
-    linear-gradient(180deg, rgba(35, 62, 85, 0) 72%, rgba(35, 62, 85, 0.9) 94%, #233e55 100%);
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.welcome-demo-corner {
-  position: absolute;
-  top: 14px;
-  right: 15px;
-  z-index: 6;
+.welcome-bg-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center bottom;
 }
 
-.welcome-intro-stage {
+.welcome-arch-svg {
   position: absolute;
   inset: 0;
-  z-index: 4;
-  background: var(--navy-welcome);
-  padding: 40px 28px;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.welcome-sage-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(102, 112, 88, 0.24) 0%, rgba(102, 112, 88, 0) 42%),
+    linear-gradient(180deg, rgba(72, 80, 62, 0) 76%, rgba(72, 80, 62, 0.34) 100%);
+}
+
+.welcome-sage-header {
+  position: relative;
+  z-index: 2;
+  padding: clamp(32px, 6.5dvh, 64px) 24px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
-  gap: 18px;
 }
 
-.welcome-center-logo {
-  width: 108px;
-  height: 108px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.32));
-}
-
-.welcome-greeting {
-  margin: 0;
-  max-width: 310px;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.32;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-}
-
-.welcome-brand-copy {
+.welcome-sage-brand {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.welcome-sage-logo {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 2px;
+  box-shadow: 0 4px 16px rgba(40, 48, 34, 0.2);
+}
+
+.welcome-sage-logo-caption {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #f6f3ec;
+  text-shadow: 0 1px 6px rgba(40, 48, 34, 0.28);
+}
+
+.welcome-sage-arabic {
+  margin-top: clamp(14px, 2.4dvh, 24px);
+  font-family: 'Amiri', 'Traditional Arabic', Georgia, serif;
+  font-size: clamp(46px, 12vw, 66px);
+  font-weight: 400;
+  line-height: 1.25;
+  color: #f3efe6;
+  text-shadow: 0 2px 12px rgba(45, 53, 38, 0.22);
+}
+
+.welcome-sage-title {
+  margin: clamp(4px, 1dvh, 10px) 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(27px, 7.2vw, 40px);
+  font-weight: 400;
+  line-height: 1.18;
+  color: #f4f0e6;
+  display: flex;
+  flex-direction: column;
+  text-shadow: 0 2px 10px rgba(45, 53, 38, 0.22);
+}
+
+.welcome-sage-footer {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 0 26px calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 62px;
+  justify-content: flex-end;
+}
+
+.welcome-loading-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome-loading-label {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #faf7f2;
+  text-shadow: 0 1px 6px rgba(32, 38, 28, 0.45);
+}
+
+.welcome-dots {
+  display: inline-flex;
+  width: 1.35em;
+  margin-left: 1px;
+}
+
+.welcome-dots span {
+  opacity: 0.22;
+  transition: opacity 160ms var(--motion-ease);
+}
+
+.welcome-dots span.is-on {
+  opacity: 1;
+}
+
+.welcome-progress-track {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(235, 232, 226, 0.56);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(40, 46, 36, 0.16);
+}
+
+.welcome-progress-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b88763 0%, #c69672 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: welcome-progress-run 5000ms linear forwards;
+}
+
+.welcome-cta-sage {
+  width: 100%;
+  height: 52px;
+  border-radius: 999px;
+  background: #b88763;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-shadow: 0 8px 22px rgba(62, 42, 28, 0.28);
+  animation: welcome-fade-in 200ms var(--motion-ease) both;
+}
+
+.welcome-cta-sage:hover {
+  background: #ab7b58;
 }
 
 @keyframes welcome-fade-in {
@@ -126,49 +229,79 @@
   }
 }
 
-@keyframes welcome-fade-out {
+@keyframes welcome-text-rise {
   from {
-    opacity: 1;
+    opacity: 0;
+    transform: translateY(8px);
   }
   to {
-    opacity: 0;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes welcome-progress-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .welcome-seq-1 {
-    animation: welcome-fade-in 240ms var(--motion-ease) 0ms both;
+  .welcome-anim-logo {
+    animation: welcome-fade-in 250ms var(--motion-ease) 0ms both;
   }
 
-  .welcome-seq-2 {
-    animation: welcome-fade-in 240ms var(--motion-ease) 50ms both;
+  .welcome-anim-bg {
+    animation: welcome-fade-in 280ms var(--motion-ease) 50ms both;
   }
 
-  .welcome-intro-stage.is-exiting {
-    animation: welcome-fade-out 260ms var(--motion-ease) forwards;
+  .welcome-anim-arabic {
+    animation: welcome-text-rise 280ms var(--motion-ease) 100ms both;
   }
 
-  .welcome-main-copy {
-    animation: welcome-fade-in 240ms var(--motion-ease) 50ms both;
-  }
-
-  .welcome-main-cta {
-    animation: welcome-fade-in 240ms var(--motion-ease) 100ms both;
+  .welcome-anim-title {
+    animation: welcome-text-rise 280ms var(--motion-ease) 150ms both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-hero-img {
-    transition: none !important;
-  }
-
-  .welcome-intro-stage.is-exiting,
-  .welcome-seq-1,
-  .welcome-seq-2,
-  .welcome-main-copy,
-  .welcome-main-cta {
+  .welcome-anim-logo,
+  .welcome-anim-bg,
+  .welcome-anim-arabic,
+  .welcome-anim-title,
+  .welcome-cta-sage {
     animation: none !important;
     opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .welcome-progress-fill {
+    animation: none !important;
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+}
+
+@media (min-width: 768px) {
+  .welcome-sage-header {
+    padding-top: clamp(28px, 4.5dvh, 48px);
+  }
+
+  .welcome-sage-logo {
+    width: 64px;
+    height: 64px;
+  }
+
+  .welcome-arch-svg {
+    opacity: 0.28;
+  }
+
+  .welcome-sage-footer {
+    max-width: 520px;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -195,110 +328,6 @@
   position: relative;
   z-index: 1;
   width: 100%;
-}
-
-.welcome-brand-bar {
-  position: absolute;
-  top: 11px;
-  left: 15px;
-  right: 15px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 2;
-}
-
-.welcome-logo {
-  width: 50px;
-  height: 50px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.welcome-school-meta {
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: #ffffff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-}
-
-.welcome-demo-pill {
-  margin-left: auto;
-  background: rgba(25, 52, 80, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  color: #fef3c7;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 9px;
-  border-radius: 999px;
-  backdrop-filter: blur(4px);
-}
-
-.welcome-content {
-  position: relative;
-  z-index: 2;
-  margin-top: -32px;
-  padding: 0 24px 36px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.welcome-title {
-  margin: 0;
-  padding-left: 2px;
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.18;
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-}
-
-.welcome-subtitle {
-  margin: 20px 0 0;
-  padding-left: 4px;
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1.35;
-  color: #ffffff;
-}
-
-.welcome-cta {
-  margin-top: 36px;
-  height: 55px;
-  width: 100%;
-  border-radius: 28px;
-  background: #ffffff;
-  color: var(--navy);
-  font-size: 17px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
-
-.welcome-cta:hover {
-  background: #f5f7fa;
-}
-
-@media (min-width: 768px) {
-  .welcome-page {
-    padding: 24px 16px;
-    align-items: center;
-    background: linear-gradient(160deg, #193450 0%, #233e55 60%, #00664e 100%);
-  }
-
-  .welcome-shell {
-    max-width: 420px;
-    min-height: 780px;
-    border-radius: 28px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  }
 }
 
 * {
