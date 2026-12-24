@@ -45,6 +45,15 @@ export function AdminSettingsPage() {
   );
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [savingStore, setSavingStore] = useState(false);
+  const [storeNotice, setStoreNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null,
+  );
+  const [savingBell, setSavingBell] = useState(false);
+  const [bellNoticeFeedback, setBellNoticeFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -65,29 +74,67 @@ export function AdminSettingsPage() {
 
   async function handleSaveStoreInfo(e: FormEvent) {
     e.preventDefault();
+    if (savingStore) return;
     setErrorMsg('');
+    setStoreNotice(null);
+
+    const trimmedName = storeForm.storeName.trim();
+    if (!trimmedName) {
+      const msg = 'Nama Toko wajib diisi sebelum menyimpan.';
+      setErrorMsg(msg);
+      setStoreNotice({ type: 'error', text: msg });
+      return;
+    }
+
+    setSavingStore(true);
     try {
-      await saveSettings({ ...storeForm, orderGuide: settings.orderGuide });
-      setStatusMsg('Identitas toko, kontak WA, alamat, jam layanan & metode bayar tersimpan.');
+      const nextSettings = {
+        ...storeForm,
+        storeName: trimmedName,
+        whatsappNumber: storeForm.whatsappNumber.trim(),
+        address: storeForm.address.trim(),
+        serviceHours: storeForm.serviceHours.trim(),
+        bankAccountInfo: storeForm.bankAccountInfo.trim(),
+        ...(settings.orderGuide !== undefined ? { orderGuide: settings.orderGuide } : {}),
+      };
+      await saveSettings(nextSettings);
+      setStoreForm(nextSettings);
+      const okMsg = 'Identitas toko, kontak WA, alamat, jam layanan & metode bayar tersimpan.';
+      setStatusMsg(okMsg);
+      setStoreNotice({ type: 'success', text: okMsg });
     } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Gagal menyimpan pengaturan toko.';
       setStatusMsg('');
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan toko.');
+      setErrorMsg(errMsg);
+      setStoreNotice({ type: 'error', text: errMsg });
+    } finally {
+      setSavingStore(false);
     }
   }
 
   async function handleSaveBellNotice(e: FormEvent) {
     e.preventDefault();
+    if (savingBell) return;
     setErrorMsg('');
+    setBellNoticeFeedback(null);
+    setSavingBell(true);
     try {
       const serialized = serializeBellNotice(bellForm);
       const nextSettings = { ...settings, ...storeForm, orderGuide: serialized };
       await saveSettings(nextSettings);
       setStoreForm(nextSettings);
       setBellForm(parseBellNotice(serialized));
-      setStatusMsg('Teks pemberitahuan lonceng berhasil diperbarui di menu Produk.');
+      const okMsg = 'Teks pemberitahuan lonceng berhasil diperbarui di menu Produk.';
+      setStatusMsg(okMsg);
+      setBellNoticeFeedback({ type: 'success', text: okMsg });
     } catch (err) {
+      const errMsg =
+        err instanceof Error ? err.message : 'Gagal menyimpan pemberitahuan lonceng.';
       setStatusMsg('');
-      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pemberitahuan lonceng.');
+      setErrorMsg(errMsg);
+      setBellNoticeFeedback({ type: 'error', text: errMsg });
+    } finally {
+      setSavingBell(false);
     }
   }
 
@@ -318,9 +365,23 @@ export function AdminSettingsPage() {
               QRIS aktif
             </label>
           </div>
-          <button type="submit" className="btn btn-primary btn-sm" data-testid="save-settings-btn">
-            Simpan Identitas &amp; Pembayaran
+          <button
+            type="submit"
+            className="btn btn-primary btn-sm"
+            data-testid="save-settings-btn"
+            disabled={savingStore}
+          >
+            {savingStore ? 'Menyimpan...' : 'Simpan Identitas & Pembayaran'}
           </button>
+          {storeNotice && (
+            <div
+              className={`alert ${storeNotice.type === 'success' ? 'alert-success' : 'alert-error'}`}
+              style={{ marginTop: 10 }}
+              data-testid="settings-store-inline-notice"
+            >
+              {storeNotice.text}
+            </div>
+          )}
         </form>
       </section>
 
@@ -445,10 +506,19 @@ export function AdminSettingsPage() {
               type="submit"
               className="btn btn-primary btn-sm"
               data-testid="save-bell-notice-btn"
+              disabled={savingBell}
             >
-              Simpan Pemberitahuan Lonceng
+              {savingBell ? 'Menyimpan...' : 'Simpan Pemberitahuan Lonceng'}
             </button>
           </div>
+          {bellNoticeFeedback && (
+            <div
+              className={`alert ${bellNoticeFeedback.type === 'success' ? 'alert-success' : 'alert-error'}`}
+              data-testid="settings-bell-inline-notice"
+            >
+              {bellNoticeFeedback.text}
+            </div>
+          )}
         </form>
       </section>
 

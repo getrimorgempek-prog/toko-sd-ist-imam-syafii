@@ -19,6 +19,12 @@ function encodeDocIdFromPublicId(publicId: string): string {
   return publicId.replace(/[^a-zA-Z0-9_-]/g, '__');
 }
 
+function stripUndefinedFields<T extends object>(obj: T): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(obj as Record<string, unknown>).filter(([, value]) => value !== undefined),
+  );
+}
+
 export async function saveProductImagesToFirestore(
   product: Product,
   images: CloudinaryMediaRef[],
@@ -72,14 +78,11 @@ export async function saveStoreSettingsToFirestore(
   db: Firestore | null = firestoreDb,
 ): Promise<void> {
   if (!db) return;
-  await setDoc(
-    doc(db, 'publicSettings', 'store'),
-    {
-      ...settings,
-      updatedAt: new Date().toISOString(),
-    },
-    { merge: true },
-  );
+  const payload = stripUndefinedFields({
+    ...settings,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(doc(db, 'publicSettings', 'store'), payload, { merge: true });
 }
 
 export async function upsertMediaAssetToFirestore(

@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { revealPanelFromOrigin, type MotionPoint } from '../utils/motion';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { exitPanelToOrigin, revealPanelFromOrigin, type MotionPoint } from '../utils/motion';
 import { SizeGuideIllustration } from './SizeGuideIllustration';
 import type { SizeGuide } from '../types/store';
 
@@ -14,8 +14,20 @@ export interface SizeGuidePanelProps {
 export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: SizeGuidePanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const isClosingRef = useRef(false);
+
+  const requestClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    if (panel.current) {
+      exitPanelToOrigin(panel.current, origin, onClose);
+    } else {
+      onClose();
+    }
+  }, [onClose, origin]);
 
   useLayoutEffect(() => {
+    isClosingRef.current = false;
     if (panel.current) return revealPanelFromOrigin(panel.current, origin);
   }, [origin]);
 
@@ -24,12 +36,12 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        requestClose();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   const accentClass = `size-guide-accent-${guide.accent}`;
 
@@ -41,7 +53,7 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
       aria-labelledby="size-guide-title"
       data-testid="size-guide-panel"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
     >
       <div ref={panel} className={`size-guide-panel ${accentClass}`}>
@@ -51,7 +63,7 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
             type="button"
             className="size-guide-back-btn"
             data-testid="close-size-guide-btn"
-            onClick={onClose}
+            onClick={requestClose}
           >
             <ArrowLeft size={16} strokeWidth={2.3} />
             <span>Kembali</span>

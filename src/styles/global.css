@@ -4982,3 +4982,206 @@ textarea {
 .admin-shell-v8 .product-card .product-body {
   color: #fffcf3;
 }
+
+/* =====================================================================
+   Scroll Reveal: Fade Up + Blur to Focus (saat bergeser ke atas & bawah)
+   ===================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal-pending {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    filter: blur(6px);
+    will-change: opacity, transform, filter;
+    transition:
+      opacity 280ms var(--motion-ease),
+      transform 280ms var(--motion-ease),
+      filter 280ms var(--motion-ease);
+  }
+
+  .scroll-reveal-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+    transition:
+      opacity 280ms var(--motion-ease),
+      transform 280ms var(--motion-ease),
+      filter 280ms var(--motion-ease);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal-pending,
+  .scroll-reveal-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    transition: none !important;
+  }
+}
+
+/* =====================================================================
+   Spring, Morph, Rolling Number & Exit Animation (250ms in / 150ms out)
+   ===================================================================== */
+:root {
+  --motion-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%,
+    1.017, 1.077, 1.107, 1.114 27%, 1.104 29.7%, 1.018 40.3%,
+    0.996 46%, 0.989 52.3%, 1
+  );
+}
+
+/* Rolling Number (Odometer vertical digit strip) */
+.rolling-number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolling-digit-window {
+  display: inline-flex;
+  overflow: hidden;
+  height: 1.15em;
+  line-height: 1.15em;
+  vertical-align: bottom;
+}
+
+.rolling-digit-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition-property: transform;
+  transition-timing-function: var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.rolling-digit-cell {
+  height: 1.15em;
+  line-height: 1.15em;
+  display: block;
+}
+
+/* Morph: Welcome loading pill -> CTA stack */
+.welcome-glass-morph-shell {
+  width: min(306px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 22px;
+  transition:
+    width 320ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    border-radius 320ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    transform 320ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.welcome-glass-morph-shell[data-state='ready'] {
+  width: min(292px, 100%);
+  border-radius: 26px;
+}
+
+/* Morph: Admin auth & server status */
+.admin-morph-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 20px;
+  border-radius: 999px;
+  background: rgba(35, 51, 38, 0.72);
+  border: 1px solid rgba(247, 232, 209, 0.34);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #fffcf3;
+  font-weight: 600;
+  transition:
+    border-radius 280ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    padding 280ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.admin-morph-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f2d2ac;
+  animation: admin-morph-pulse 1.1s ease-in-out infinite;
+}
+
+.admin-status-morph {
+  transition:
+    background-color 260ms var(--motion-ease),
+    border-color 260ms var(--motion-ease),
+    color 260ms var(--motion-ease),
+    padding 260ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes admin-morph-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* Enter 250ms / Exit 150ms for Catalog Bell & Quick Menu Drawer */
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-glass-overlay {
+    animation: overlay-enter-fade 250ms var(--motion-ease) forwards;
+  }
+  .catalog-glass-overlay.is-exiting {
+    animation: overlay-exit-fade 150ms var(--motion-ease) forwards;
+    pointer-events: none;
+  }
+
+  .catalog-bell-panel {
+    animation: bell-enter-spring 250ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  }
+  .catalog-bell-panel.is-exiting {
+    animation: bell-exit-fast 150ms var(--motion-ease) forwards;
+  }
+
+  .catalog-quick-drawer {
+    animation: drawer-enter-slide 250ms var(--motion-ease) forwards;
+  }
+  .catalog-quick-drawer.is-exiting {
+    animation: drawer-exit-slide 150ms var(--motion-ease) forwards;
+  }
+}
+
+@keyframes overlay-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes overlay-exit-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes bell-enter-spring {
+  from { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes bell-exit-fast {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.96); }
+}
+
+@keyframes drawer-enter-slide {
+  from { opacity: 0; transform: translate3d(-100%, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes drawer-exit-slide {
+  from { opacity: 1; transform: translate3d(0, 0, 0); }
+  to { opacity: 0; transform: translate3d(-100%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling-digit-strip,
+  .welcome-glass-morph-shell,
+  .admin-morph-pill,
+  .admin-status-morph {
+    transition: none !important;
+  }
+  .admin-morph-dot,
+  .catalog-glass-overlay,
+  .catalog-bell-panel,
+  .catalog-quick-drawer {
+    animation: none !important;
+  }
+}

@@ -7,20 +7,33 @@ import {
   LogOut,
   Settings,
 } from 'lucide-react';
-import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
+import { observeScrollReveal } from '../utils/motion';
 import { PageSlideTransition } from './PageSlideTransition';
 
 export function AdminLayout() {
   const { user, loading, accessStatus, logout } = useAuth();
   const { isDemo } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    return observeScrollReveal(mainRef.current);
+  }, [location.pathname, location.search]);
 
   if (loading) {
     return (
       <div className="login-v8-page">
-        <div className="login-v8-shell">Memeriksa sesi admin guru...</div>
+        <div className="login-v8-shell">
+          <div className="admin-morph-pill" role="status" aria-live="polite">
+            <span className="admin-morph-dot" aria-hidden="true" />
+            <span>Memeriksa sesi admin guru...</span>
+          </div>
+        </div>
       </div>
     );
   }
@@ -148,7 +161,7 @@ export function AdminLayout() {
           </button>
         </div>
 
-        <main className="admin-main-v8">
+        <main className="admin-main-v8" ref={mainRef}>
           <PageSlideTransition scope="admin" testId="admin-page-transition">
             <Outlet />
           </PageSlideTransition>

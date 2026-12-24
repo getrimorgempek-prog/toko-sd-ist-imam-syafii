@@ -2,16 +2,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  COUNTER_DURATION_MS,
   DETAIL_DURATION_MS,
+  ENTER_DURATION_MS,
+  EXIT_DURATION_MS,
   FADE_DURATION_MS,
   MOTION_EASE,
   PAGE_SLIDE_DURATION_MS,
   PANEL_DURATION_MS,
+  SPRING_EASE,
   computeRelativeOrigin,
+  easeOutCubic,
+  exitPanelToOrigin,
   getStaggerStyle,
+  observeScrollReveal,
+  playLayoutFlip,
   resolveRouteTransition,
   revealDetail,
   revealPanelFromOrigin,
+  revealSharedElement,
   shouldStagger,
 } from '../src/utils/motion';
 
@@ -198,5 +207,71 @@ describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Mot
     expect(css).toContain('backdrop-filter: blur(7px)');
     expect(css).toContain('welcome-glass-appear 280ms');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+  });
+
+  it('global.css dan utilitas mendukung fade-up + blur-to-focus scroll reveal serta counter Ringkasan & Laporan', () => {
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../src/styles/global.css'),
+      'utf8',
+    );
+    const dashboardSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/pages/AdminDashboardPage.tsx'),
+      'utf8',
+    );
+    const reportsSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/pages/AdminReportsPage.tsx'),
+      'utf8',
+    );
+
+    expect(COUNTER_DURATION_MS).toBe(450);
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(1)).toBe(1);
+    expect(easeOutCubic(0.5)).toBeGreaterThan(0.8);
+
+    expect(css).toContain('.scroll-reveal-pending');
+    expect(css).toContain('.scroll-reveal-visible');
+    expect(css).toContain('translate3d(0, 14px, 0)');
+    expect(css).toContain('filter: blur(6px)');
+    expect(css).toContain('filter: blur(0)');
+
+    expect(dashboardSrc).toContain('AnimatedNumber');
+    expect(reportsSrc).toContain('AnimatedNumber');
+
+    mockWindow(true);
+    const cleanup = observeScrollReveal(null);
+    expect(typeof cleanup).toBe('function');
+    cleanup();
+  });
+
+  it('mendukung Shared Element, Spring, Morph, Layout FLIP, Rolling Number, dan Exit 150ms', () => {
+    mockWindow(false);
+    const { el, animate } = makeFakeElement({ left: 0, top: 0, width: 390, height: 320 });
+
+    expect(ENTER_DURATION_MS).toBe(250);
+    expect(EXIT_DURATION_MS).toBe(150);
+    expect(SPRING_EASE).toContain('linear(');
+
+    revealSharedElement(el, { left: 16, top: 200, width: 160, height: 140 });
+    expect(animate).toHaveBeenCalledTimes(1);
+    const [, sharedOpts] = animate.mock.calls[0] as unknown as [unknown, KeyframeAnimationOptions];
+    expect(sharedOpts.easing).toBe(SPRING_EASE);
+
+    const onDone = vi.fn();
+    exitPanelToOrigin(el, { x: 100, y: 200 }, onDone);
+    expect(animate).toHaveBeenCalledTimes(2);
+    const [, exitOpts] = animate.mock.calls[1] as unknown as [unknown, KeyframeAnimationOptions];
+    expect(exitOpts.duration).toBe(150);
+
+    playLayoutFlip(null, new Map());
+
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../src/styles/global.css'),
+      'utf8',
+    );
+    expect(css).toContain('--motion-spring');
+    expect(css).toContain('.rolling-digit-strip');
+    expect(css).toContain('.welcome-glass-morph-shell');
+    expect(css).toContain('.admin-morph-pill');
+    expect(css).toContain('150ms');
   });
 });

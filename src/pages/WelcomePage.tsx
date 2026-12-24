@@ -136,47 +136,52 @@ export function WelcomePage() {
         </header>
 
         <footer className="welcome-glass-footer">
-          {!isReady ? (
-            <div
-              id="loading"
-              className="welcome-glass-loading-card"
-              role="status"
-              aria-live="polite"
-              aria-label="Sedang memuat"
-            >
-              <div className="welcome-glass-loading-label font-montserrat">
-                <span>Sedang memuat</span>
-                <span className="welcome-glass-dots" aria-hidden="true">
-                  <span className={reducedMotion || dotCount >= 1 ? 'is-on' : ''}>.</span>
-                  <span className={reducedMotion || dotCount >= 2 ? 'is-on' : ''}>.</span>
-                  <span className={reducedMotion || dotCount >= 3 ? 'is-on' : ''}>.</span>
-                </span>
-              </div>
-              <div className="welcome-glass-track" aria-hidden="true">
-                <div
-                  className="welcome-glass-fill"
-                  style={{ transform: `scaleX(${progress})` }}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="welcome-glass-actions">
-              <Link
-                to="/beranda"
-                className="welcome-glass-btn welcome-glass-btn-customer font-montserrat"
-                data-testid="welcome-explore-btn"
+          <div
+            className="welcome-glass-morph-shell"
+            data-state={isReady ? 'ready' : 'loading'}
+          >
+            {!isReady ? (
+              <div
+                id="loading"
+                className="welcome-glass-loading-card"
+                role="status"
+                aria-live="polite"
+                aria-label="Sedang memuat"
               >
-                Masuk sebagai pelanggan
-              </Link>
-              <Link
-                to="/admin"
-                className="welcome-glass-btn welcome-glass-btn-admin font-montserrat"
-                data-testid="welcome-admin-btn"
-              >
-                Masuk sebagai admin
-              </Link>
-            </div>
-          )}
+                <div className="welcome-glass-loading-label font-montserrat">
+                  <span>Sedang memuat</span>
+                  <span className="welcome-glass-dots" aria-hidden="true">
+                    <span className={reducedMotion || dotCount >= 1 ? 'is-on' : ''}>.</span>
+                    <span className={reducedMotion || dotCount >= 2 ? 'is-on' : ''}>.</span>
+                    <span className={reducedMotion || dotCount >= 3 ? 'is-on' : ''}>.</span>
+                  </span>
+                </div>
+                <div className="welcome-glass-track" aria-hidden="true">
+                  <div
+                    className="welcome-glass-fill"
+                    style={{ transform: `scaleX(${progress})` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="welcome-glass-actions">
+                <Link
+                  to="/beranda"
+                  className="welcome-glass-btn welcome-glass-btn-customer font-montserrat"
+                  data-testid="welcome-explore-btn"
+                >
+                  Masuk sebagai pelanggan
+                </Link>
+                <Link
+                  to="/admin"
+                  className="welcome-glass-btn welcome-glass-btn-admin font-montserrat"
+                  data-testid="welcome-admin-btn"
+                >
+                  Masuk sebagai admin
+                </Link>
+              </div>
+            )}
+          </div>
         </footer>
       </main>
     </div>

@@ -1,11 +1,29 @@
 import { ArrowLeft, Bell, Menu, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import type { GenderGroup, ProductCategoryKey, UniformDayGroup } from '../types/store';
 import { parseBellNotice } from '../utils/bellNotice';
-import { centerOf, getStaggerStyle, shouldStagger } from '../utils/motion';
+import {
+  EXIT_DURATION_MS,
+  captureFlipRects,
+  centerOf,
+  getStaggerStyle,
+  playLayoutFlip,
+  prefersReducedMotion,
+  rectOf,
+  shouldStagger,
+  type MotionRect,
+} from '../utils/motion';
 
 function resolveAssetUrl(
   url: string,
@@ -52,8 +70,38 @@ export function CatalogPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [isBellOpen, setIsBellOpen] = useState(false);
+  const [isBellClosing, setIsBellClosing] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuClosing, setIsMenuClosing] = useState(false);
   const [useFallbackLogo, setUseFallbackLogo] = useState(false);
+  const productGridRef = useRef<HTMLDivElement | null>(null);
+  const prevGridRectsRef = useRef<Map<string, MotionRect>>(new Map());
+
+  function closeBellPanel() {
+    if (!isBellOpen || isBellClosing) return;
+    if (prefersReducedMotion()) {
+      setIsBellOpen(false);
+      return;
+    }
+    setIsBellClosing(true);
+    window.setTimeout(() => {
+      setIsBellOpen(false);
+      setIsBellClosing(false);
+    }, EXIT_DURATION_MS);
+  }
+
+  function closeMenuDrawer() {
+    if (!isMenuOpen || isMenuClosing) return;
+    if (prefersReducedMotion()) {
+      setIsMenuOpen(false);
+      return;
+    }
+    setIsMenuClosing(true);
+    window.setTimeout(() => {
+      setIsMenuOpen(false);
+      setIsMenuClosing(false);
+    }, EXIT_DURATION_MS);
+  }
 
   const base = import.meta.env.BASE_URL || '/';
   const defaultLogoUrl = `${base}assets/welcome/logo-welcome-circle.png`;
@@ -99,8 +147,8 @@ export function CatalogPage() {
     if (!isBellOpen && !isMenuOpen) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setIsBellOpen(false);
-        setIsMenuOpen(false);
+        closeBellPanel();
+        closeMenuDrawer();
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -129,8 +177,13 @@ export function CatalogPage() {
       return;
     }
     event.preventDefault();
+    const thumb = event.currentTarget.querySelector('.v7-product-thumb') || event.currentTarget;
     navigate(`/produk/${productId}`, {
-      state: { backTo: currentUrl, motionOrigin: centerOf(event.currentTarget) },
+      state: {
+        backTo: currentUrl,
+        motionOrigin: centerOf(event.currentTarget),
+        sharedRect: rectOf(thumb),
+      },
     });
   }
 
@@ -212,6 +265,15 @@ export function CatalogPage() {
       return true;
     });
   }, [genderFilter, isSportsMode, isUniformPage, products, selectedCategory, selectedDay, trimmedSearch]);
+
+  const gridIdsKey = filteredProducts.map((p) => p.id).join('|');
+
+  useLayoutEffect(() => {
+    if (prevGridRectsRef.current.size > 0) {
+      playLayoutFlip(productGridRef.current, prevGridRectsRef.current);
+    }
+    prevGridRectsRef.current = captureFlipRects(productGridRef.current);
+  }, [gridIdsKey, filterMotionKey]);
 
   const bellNotice = useMemo(
     () => parseBellNotice(settings.orderGuide),
@@ -497,7 +559,7 @@ export function CatalogPage() {
               </button>
             </div>
           ) : (
-            <div key={filterMotionKey} className="v7-product-grid">
+            <div className="v7-product-grid" ref={productGridRef}>
               {filteredProducts.map((product, index) => {
                 const primaryImage =
                   product.images.find((img) => img.isPrimary) || product.images[0] || null;
@@ -509,6 +571,7 @@ export function CatalogPage() {
                 return (
                   <Link
                     key={product.id}
+                    data-flip-id={product.id}
                     to={`/produk/${product.id}`}
                     state={{ backTo: currentUrl }}
                     onClick={(event) => handleOpenProduct(event, product.id)}
@@ -558,12 +621,12 @@ export function CatalogPage() {
 
       {isCategoryLanding && isBellOpen && (
         <div
-          className="catalog-glass-overlay"
+          className={`catalog-glass-overlay ${isBellClosing ? 'is-exiting' : ''}`}
           role="presentation"
-          onClick={() => setIsBellOpen(false)}
+          onClick={closeBellPanel}
         >
           <div
-            className="catalog-bell-panel"
+            className={`catalog-bell-panel ${isBellClosing ? 'is-exiting' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="bell-panel-title"
@@ -578,7 +641,7 @@ export function CatalogPage() {
                 type="button"
                 className="catalog-bell-close font-montserrat"
                 data-testid="catalog-bell-close"
-                onClick={() => setIsBellOpen(false)}
+                onClick={closeBellPanel}
               >
                 Tutup
               </button>
@@ -598,12 +661,12 @@ export function CatalogPage() {
 
       {isCategoryLanding && isMenuOpen && (
         <div
-          className="catalog-glass-overlay catalog-drawer-overlay"
+          className={`catalog-glass-overlay catalog-drawer-overlay ${isMenuClosing ? 'is-exiting' : ''}`}
           role="presentation"
-          onClick={() => setIsMenuOpen(false)}
+          onClick={closeMenuDrawer}
         >
           <aside
-            className="catalog-quick-drawer"
+            className={`catalog-quick-drawer ${isMenuClosing ? 'is-exiting' : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="quick-drawer-title"
@@ -618,7 +681,7 @@ export function CatalogPage() {
                 type="button"
                 className="catalog-bell-close font-montserrat"
                 data-testid="catalog-menu-close"
-                onClick={() => setIsMenuOpen(false)}
+                onClick={closeMenuDrawer}
               >
                 Tutup
               </button>

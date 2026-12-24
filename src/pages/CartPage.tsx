@@ -1,9 +1,15 @@
 import { MessageCircle, RefreshCw } from 'lucide-react';
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
-import { centerOf } from '../utils/motion';
+import {
+  captureFlipRects,
+  centerOf,
+  playLayoutFlip,
+  rectOf,
+  type MotionRect,
+} from '../utils/motion';
 import {
   buildWhatsAppLink,
   buildWhatsAppOrderMessage,
@@ -45,6 +51,8 @@ export function CartPage() {
   const [verification, setVerification] = useState<CartVerificationResult | null>(null);
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
+  const cartListRef = useRef<HTMLDivElement | null>(null);
+  const prevCartRectsRef = useRef<Map<string, MotionRect>>(new Map());
 
   function handleOpenProduct(event: MouseEvent<HTMLAnchorElement>, productId: string) {
     if (
@@ -58,12 +66,26 @@ export function CartPage() {
       return;
     }
     event.preventDefault();
+    const row = event.currentTarget.closest('.cart-item-v8');
+    const thumb = row?.querySelector('.cart-thumb-v8') || event.currentTarget;
     navigate(`/produk/${productId}`, {
-      state: { backTo: '/keranjang', motionOrigin: centerOf(event.currentTarget) },
+      state: {
+        backTo: '/keranjang',
+        motionOrigin: centerOf(event.currentTarget),
+        sharedRect: rectOf(thumb),
+      },
     });
   }
 
   const items = resolveCartLineItems(cart, products);
+  const cartOrderKey = items.map((i) => `${i.productId}-${i.variantId}`).join('|');
+
+  useLayoutEffect(() => {
+    if (prevCartRectsRef.current.size > 0) {
+      playLayoutFlip(cartListRef.current, prevCartRectsRef.current);
+    }
+    prevCartRectsRef.current = captureFlipRects(cartListRef.current);
+  }, [cartOrderKey]);
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
   const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
 
@@ -138,10 +160,11 @@ export function CartPage() {
         </div>
       ) : (
         <>
-          <div className="cart-items-list">
+          <div className="cart-items-list" ref={cartListRef}>
             {items.map((item) => (
               <article
                 key={`${item.productId}-${item.variantId}`}
+                data-flip-id={`${item.productId}-${item.variantId}`}
                 className="cart-item-v8"
                 data-testid="cart-item-row"
               >

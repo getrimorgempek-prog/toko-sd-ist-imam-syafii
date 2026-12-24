@@ -1,5 +1,6 @@
 import { Database, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { useStore } from '../contexts/StoreContext';
 import { formatRupiah } from '../utils/cartCheckout';
 import { downloadReportPdf } from '../utils/exportPdf';
@@ -238,10 +239,13 @@ export function AdminReportsPage() {
           <span className="admin-summary-chip">WIB</span>
         </div>
         <div className="admin-summary-amount" data-testid="report-omzet">
-          {formatRupiah(report.netSales)}
+          <AnimatedNumber value={report.netSales} format={formatRupiah} />
         </div>
         <div className="admin-summary-profit" data-testid="report-profit">
-          Laba kotor <strong>{formatRupiah(report.grossProfit)}</strong>
+          Laba kotor{' '}
+          <strong>
+            <AnimatedNumber value={report.grossProfit} format={formatRupiah} />
+          </strong>
         </div>
         {report.totalRefunded > 0 && (
           <div style={{ fontSize: '0.8rem', opacity: 0.9 }}>
@@ -312,17 +316,19 @@ export function AdminReportsPage() {
             <div className="muted">Tersimpan saat lunas</div>
           </div>
           <span className="admin-v8-row-badge" data-testid="report-cogs">
-            {formatRupiah(report.netCogs)}
+            <AnimatedNumber value={report.netCogs} format={formatRupiah} />
           </span>
         </div>
 
         <div className="admin-v8-row-card">
           <div>
             <strong>Pembelian stok</strong>
-            <div className="muted">Barang diterima ({report.totalPurchasedReceivedQty} unit)</div>
+            <div className="muted">
+              Barang diterima (<AnimatedNumber value={report.totalPurchasedReceivedQty} format={(v) => `${Math.round(v)} unit`} />)
+            </div>
           </div>
           <span className="admin-v8-row-badge" data-testid="report-purchases">
-            {formatRupiah(report.totalPurchasedReceivedCost)}
+            <AnimatedNumber value={report.totalPurchasedReceivedCost} format={formatRupiah} />
           </span>
         </div>
       </div>
@@ -330,20 +336,22 @@ export function AdminReportsPage() {
       <section className="admin-v8-card" aria-label="Rincian metode pembayaran">
         <div className="admin-v8-card-head">
           <strong>Rincian metode bayar</strong>
-          <span className="admin-v8-link-muted">Total = {formatRupiah(report.netSales)}</span>
+          <span className="admin-v8-link-muted">
+            Total = <AnimatedNumber value={report.netSales} format={formatRupiah} />
+          </span>
         </div>
         <div className="report-method-grid">
           <div className="report-method-box">
             <span className="muted">Tunai</span>
-            <strong>{formatRupiah(report.paymentBreakdown.cash)}</strong>
+            <strong><AnimatedNumber value={report.paymentBreakdown.cash} format={formatRupiah} /></strong>
           </div>
           <div className="report-method-box">
             <span className="muted">Transfer</span>
-            <strong>{formatRupiah(report.paymentBreakdown.transfer)}</strong>
+            <strong><AnimatedNumber value={report.paymentBreakdown.transfer} format={formatRupiah} /></strong>
           </div>
           <div className="report-method-box">
             <span className="muted">QRIS</span>
-            <strong>{formatRupiah(report.paymentBreakdown.qris)}</strong>
+            <strong><AnimatedNumber value={report.paymentBreakdown.qris} format={formatRupiah} /></strong>
           </div>
         </div>
       </section>

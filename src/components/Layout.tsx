@@ -1,12 +1,19 @@
 import { Home, LayoutGrid, Lock, ShoppingCart, Shield } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
+import { observeScrollReveal } from '../utils/motion';
 import { PageSlideTransition } from './PageSlideTransition';
 
 export function Layout() {
   const { settings, cart, isDemo } = useStore();
   const location = useLocation();
+  const mainRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    return observeScrollReveal(mainRef.current);
+  }, [location.pathname, location.search]);
   const isHomeRoute = location.pathname === '/beranda';
   const isDetailRoute = location.pathname.startsWith('/produk/');
   const isCatalogGlass =
@@ -74,7 +81,7 @@ export function Layout() {
         </nav>
       </header>
 
-      <main className="container">
+      <main className="container" ref={mainRef}>
         <PageSlideTransition scope="store" testId="store-page-transition">
           <Outlet />
         </PageSlideTransition>

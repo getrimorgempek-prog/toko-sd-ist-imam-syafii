@@ -1,4 +1,10 @@
-import { centerOf, revealDetail, type MotionPoint } from '../utils/motion';
+import {
+  centerOf,
+  revealDetail,
+  revealSharedElement,
+  type MotionPoint,
+  type MotionRect,
+} from '../utils/motion';
 import { ArrowLeft, ShoppingCart } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
@@ -41,13 +47,19 @@ function formatRupiah(amount: number): string {
 export function ProductDetailPage() {
   const [guideOrigin, setGuideOrigin] = useState<MotionPoint>();
   const detailRef = useRef<HTMLDivElement>(null);
+  const heroMediaRef = useRef<HTMLDivElement>(null);
   const guideTriggerRef = useRef<HTMLButtonElement | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
   const { id } = useParams();
   const location = useLocation();
-  const navState = location.state as { backTo?: string; motionOrigin?: MotionPoint } | null;
+  const navState = location.state as {
+    backTo?: string;
+    motionOrigin?: MotionPoint;
+    sharedRect?: MotionRect;
+  } | null;
   const backTo = navState?.backTo || '/katalog';
   const motionOrigin = navState?.motionOrigin;
+  const sharedRect = navState?.sharedRect;
   const { products, cart, addToCart, isDemo } = useStore();
   const base = import.meta.env.BASE_URL || '/';
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -77,10 +89,16 @@ export function ProductDetailPage() {
   }, [product?.id]);
 
   useLayoutEffect(() => {
+    const cleanups: Array<(() => void) | undefined> = [];
     if (detailRef.current) {
-      return revealDetail(detailRef.current, motionOrigin);
+      cleanups.push(revealDetail(detailRef.current, motionOrigin));
     }
-    return undefined;
+    if (heroMediaRef.current && sharedRect) {
+      cleanups.push(revealSharedElement(heroMediaRef.current, sharedRect));
+    }
+    return () => {
+      for (const fn of cleanups) fn?.();
+    };
   }, [product?.id, location.key]);
 
   useEffect(() => {
@@ -375,7 +393,7 @@ export function ProductDetailPage() {
 
   return (
     <div ref={detailRef} className="detail-v6">
-      <div className="detail-hero">
+      <div ref={heroMediaRef} className="detail-hero">
         <Link
           to={backTo}
           className="detail-back-fab"

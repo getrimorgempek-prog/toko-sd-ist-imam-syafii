@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import {
   appEnv,
   getMediaApiBaseUrl,
@@ -143,10 +144,13 @@ export function AdminDashboardPage() {
           <span className="admin-summary-chip">7 hari WIB</span>
         </div>
         <div className="admin-summary-amount" data-testid="dashboard-omzet">
-          {formatRupiah(report.netSales)}
+          <AnimatedNumber value={report.netSales} format={formatRupiah} />
         </div>
         <div className="admin-summary-profit" data-testid="dashboard-profit">
-          Laba kotor <strong>{formatRupiah(report.grossProfit)}</strong>
+          Laba kotor{' '}
+          <strong>
+            <AnimatedNumber value={report.grossProfit} format={formatRupiah} />
+          </strong>
         </div>
       </section>
 
@@ -194,7 +198,7 @@ export function AdminDashboardPage() {
             <div className="muted">Barang diterima 7 hari terakhir</div>
           </div>
           <span className="admin-v8-row-badge" data-testid="dashboard-purchases">
-            {formatRupiah(report.totalPurchasedReceivedCost)}
+            <AnimatedNumber value={report.totalPurchasedReceivedCost} format={formatRupiah} />
           </span>
         </Link>
 
@@ -204,7 +208,7 @@ export function AdminDashboardPage() {
             <div className="muted">Sudah lunas, belum diambil</div>
           </div>
           <span className="admin-v8-row-badge" data-testid="dashboard-waiting-pickup">
-            {report.waitingPickupCount} pesanan
+            <AnimatedNumber value={report.waitingPickupCount} format={(v) => `${Math.round(v)} pesanan`} />
           </span>
         </Link>
 
@@ -218,7 +222,7 @@ export function AdminDashboardPage() {
             </div>
           </div>
           <span className="admin-v8-row-badge" data-testid="dashboard-low-stock">
-            {lowStockRows.length} varian
+            <AnimatedNumber value={lowStockRows.length} format={(v) => `${Math.round(v)} varian`} />
           </span>
         </Link>
 
@@ -228,7 +232,7 @@ export function AdminDashboardPage() {
             <div className="muted">Harga pokok tersimpan saat lunas</div>
           </div>
           <span className="admin-v8-row-badge" data-testid="dashboard-cogs">
-            {formatRupiah(report.netCogs)}
+            <AnimatedNumber value={report.netCogs} format={formatRupiah} />
           </span>
         </Link>
       </div>
@@ -300,7 +304,7 @@ export function AdminDashboardPage() {
             Server Penandatanganan:{' '}
             {serverHealth ? (
               <span
-                className={`status-chip ${
+                className={`status-chip admin-status-morph ${
                   serverHealth.cloudinaryConfigured &&
                   serverHealth.firebaseAdminConfigured &&
                   serverHealth.teacherUidsConfigured
@@ -311,7 +315,9 @@ export function AdminDashboardPage() {
                 Online · Secret {serverHealth.cloudinaryConfigured ? 'Siap' : 'Belum'}
               </span>
             ) : (
-              <span className="status-chip chip-warn">{serverError || 'Memeriksa...'}</span>
+              <span className="status-chip chip-warn admin-status-morph">
+                {serverError || 'Memeriksa...'}
+              </span>
             )}
           </div>
         </div>

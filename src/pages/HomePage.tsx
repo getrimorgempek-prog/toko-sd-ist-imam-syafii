@@ -3,7 +3,7 @@ import { useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
-import { centerOf, getStaggerStyle, shouldStagger } from '../utils/motion';
+import { centerOf, getStaggerStyle, rectOf, shouldStagger } from '../utils/motion';
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -45,8 +45,13 @@ export function HomePage() {
       return;
     }
     event.preventDefault();
+    const thumb = event.currentTarget.querySelector('.home-product-thumb') || event.currentTarget;
     navigate(`/produk/${productId}`, {
-      state: { backTo: '/beranda', motionOrigin: centerOf(event.currentTarget) },
+      state: {
+        backTo: '/beranda',
+        motionOrigin: centerOf(event.currentTarget),
+        sharedRect: rectOf(thumb),
+      },
     });
   }
 
