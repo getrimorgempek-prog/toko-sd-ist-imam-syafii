@@ -72,6 +72,7 @@ export interface Product {
   bundleFixedPrice?: number;
   bundleComponents?: BundleComponent[];
   description: string;
+  discountPercent?: number;
   featured?: boolean;
   active: boolean;
   images: CloudinaryMediaRef[];
@@ -99,11 +100,22 @@ export interface BannerItem {
   image?: CloudinaryMediaRef | null;
 }
 
+export interface BellNoticeItem {
+  title: string;
+  description: string;
+}
+
+export interface BellNoticeConfig {
+  subtitle: string;
+  items: BellNoticeItem[];
+}
+
 export interface StoreSettings {
   storeName: string;
   address: string;
   whatsappNumber: string;
   serviceHours: string;
+  orderGuide?: string;
   bankAccountInfo: string;
   cashEnabled: boolean;
   transferEnabled: boolean;

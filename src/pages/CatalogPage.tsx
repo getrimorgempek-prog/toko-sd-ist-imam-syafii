@@ -1,10 +1,25 @@
-import { ArrowLeft, Search, X } from 'lucide-react';
-import { useMemo, type MouseEvent } from 'react';
+import { ArrowLeft, Bell, Menu, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent, type MouseEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import type { GenderGroup, ProductCategoryKey, UniformDayGroup } from '../types/store';
+import { parseBellNotice } from '../utils/bellNotice';
 import { centerOf, getStaggerStyle, shouldStagger } from '../utils/motion';
+
+function resolveAssetUrl(
+  url: string,
+  base: string,
+  options: { width: number; crop: 'fill' | 'fit' | 'limit' },
+): string {
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+    return buildOptimizedCloudinaryUrl(url, options);
+  }
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return `${base}${url.slice(1)}`;
+  }
+  return url;
+}
 
 const MAIN_CATEGORY_ORDER: readonly ProductCategoryKey[] = ['seragam', 'tas', 'songkok', 'buku'];
 
@@ -32,10 +47,22 @@ function formatRupiah(amount: number): string {
 }
 
 export function CatalogPage() {
-  const { products, categories, isDemo } = useStore();
+  const { products, categories, settings, isDemo } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
+  const [isBellOpen, setIsBellOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [useFallbackLogo, setUseFallbackLogo] = useState(false);
+
+  const base = import.meta.env.BASE_URL || '/';
+  const defaultLogoUrl = `${base}assets/welcome/logo-welcome-circle.png`;
+  const trimmedSettingsLogoUrl = settings.logo?.url
+    ? settings.logo.url.includes('res.cloudinary.com') && settings.logo.url.includes('/upload/')
+      ? settings.logo.url.replace('/upload/', '/upload/e_trim/f_auto,q_auto,w_128,h_128,c_fit/')
+      : resolveAssetUrl(settings.logo.url, base, { width: 128, crop: 'fit' })
+    : null;
+  const logoUrl = !useFallbackLogo && trimmedSettingsLogoUrl ? trimmedSettingsLogoUrl : defaultLogoUrl;
 
   const rawCategory = searchParams.get('kategori');
   const selectedCategory =
@@ -55,6 +82,37 @@ export function CatalogPage() {
   const search = searchParams.get('q') || '';
   const trimmedSearch = search.trim();
   const isCategoryLanding = !selectedCategory && !trimmedSearch;
+  const [drawerSearch, setDrawerSearch] = useState(search);
+
+  useEffect(() => {
+    setDrawerSearch(search);
+  }, [search]);
+
+  useEffect(() => {
+    if (!isCategoryLanding) {
+      setIsBellOpen(false);
+      setIsMenuOpen(false);
+    }
+  }, [isCategoryLanding]);
+
+  useEffect(() => {
+    if (!isBellOpen && !isMenuOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setIsBellOpen(false);
+        setIsMenuOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isBellOpen, isMenuOpen]);
+
+  function handleDrawerSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const q = drawerSearch.trim();
+    setIsMenuOpen(false);
+    updateParam({ q: q || null });
+  }
 
   const currentUrl = `${location.pathname}${location.search}`;
   const filterMotionKey = `${selectedCategory || 'all'}|${selectedDay || 'all'}|${genderFilter}|${isSportsMode ? 'sports' : 'normal'}|${trimmedSearch}`;
@@ -155,6 +213,11 @@ export function CatalogPage() {
     });
   }, [genderFilter, isSportsMode, isUniformPage, products, selectedCategory, selectedDay, trimmedSearch]);
 
+  const bellNotice = useMemo(
+    () => parseBellNotice(settings.orderGuide),
+    [settings.orderGuide],
+  );
+
   const pageTitle = isSportsMode
     ? 'Seragam olahraga'
     : activeCategoryObj
@@ -162,7 +225,56 @@ export function CatalogPage() {
       : 'Produk';
 
   return (
-    <div className={isUniformPage ? 'catalog-v8 uniform-v7' : 'catalog-v8'}>
+    <div
+      className={
+        isUniformPage
+          ? 'catalog-v8 uniform-v7'
+          : isCategoryLanding
+            ? 'catalog-v8 catalog-glass-landing'
+            : 'catalog-v8'
+      }
+    >
+      {isCategoryLanding && (
+        <div className="catalog-glass-topbar">
+          <button
+            type="button"
+            className="catalog-glass-icon-btn"
+            aria-label="Buka menu cepat"
+            aria-expanded={isMenuOpen}
+            data-testid="catalog-menu-btn"
+            onClick={() => {
+              setIsBellOpen(false);
+              setIsMenuOpen(true);
+            }}
+          >
+            <Menu size={24} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+
+          <div className="catalog-glass-logo-wrap">
+            <img
+              src={logoUrl}
+              alt="Logo SD IST Imam Syafi'i"
+              className="catalog-glass-logo"
+              onError={() => setUseFallbackLogo(true)}
+            />
+          </div>
+
+          <button
+            type="button"
+            className="catalog-glass-icon-btn"
+            aria-label="Buka pemberitahuan layanan toko"
+            aria-expanded={isBellOpen}
+            data-testid="catalog-bell-btn"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsBellOpen(true);
+            }}
+          >
+            <Bell size={23} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className="catalog-header-row">
         <div>
           {selectedCategory && (
@@ -175,12 +287,14 @@ export function CatalogPage() {
               <span>Semua kategori</span>
             </button>
           )}
-          <h1 className="catalog-title">{pageTitle}</h1>
+          <h1 className={isCategoryLanding ? 'catalog-title font-montserrat' : 'catalog-title'}>
+            {pageTitle}
+          </h1>
         </div>
 
         {isDemo && (
           <span
-            className="catalog-demo-pill"
+            className={isCategoryLanding ? 'home-hero-demo-pill' : 'catalog-demo-pill'}
             title="Data contoh lokal — belum terhubung Firebase"
           >
             Mode Demo
@@ -188,7 +302,7 @@ export function CatalogPage() {
         )}
       </div>
 
-      {!isUniformPage && (
+      {!isUniformPage && !isCategoryLanding && (
         <div className="catalog-search-box" role="search">
           <Search size={18} className="catalog-search-icon" aria-hidden="true" />
           <input
@@ -216,7 +330,7 @@ export function CatalogPage() {
       {isUniformPage && (
         <section className="uniform-filter-panel" aria-label="Filter seragam">
           <div className="uniform-filter-header">
-            <span className="uniform-filter-label">Hari pemakaian</span>
+            <span className="uniform-filter-label">Hari</span>
             <button
               type="button"
               className="uniform-reset-btn"
@@ -314,9 +428,10 @@ export function CatalogPage() {
           aria-label="Kategori produk"
         >
           {mainCategories.map((cat, index) => {
-            const imgUrl = cat.image?.url
-              ? buildOptimizedCloudinaryUrl(cat.image.url, { width: 900, crop: 'limit' })
-              : CATEGORY_FALLBACK_IMAGE[cat.id] || null;
+            const rawImgUrl = cat.image?.url || CATEGORY_FALLBACK_IMAGE[cat.id] || null;
+            const imgUrl = rawImgUrl
+              ? resolveAssetUrl(rawImgUrl, base, { width: 900, crop: 'limit' })
+              : null;
             const stagger = shouldStagger(index);
 
             return (
@@ -368,7 +483,7 @@ export function CatalogPage() {
           )}
 
           {filteredProducts.length === 0 ? (
-            <div className="card" style={{ textAlign: 'center', marginTop: 8 }}>
+            <div className="home-empty-card" style={{ marginTop: 8 }}>
               <p style={{ marginTop: 0 }}>
                 Tidak ada seragam atau produk yang sesuai filter yang dipilih.
               </p>
@@ -388,7 +503,6 @@ export function CatalogPage() {
                   product.images.find((img) => img.isPrimary) || product.images[0] || null;
                 const prices = product.variants.map((v) => v.price);
                 const minPrice = Math.min(...prices);
-                const maxPrice = Math.max(...prices);
                 const totalStock = product.variants.reduce((sum, v) => sum + v.availableStock, 0);
                 const stagger = shouldStagger(index);
 
@@ -406,9 +520,14 @@ export function CatalogPage() {
                       <span className={`gender-pill gender-${product.gender}`}>
                         {product.gender}
                       </span>
+                      {product.discountPercent && product.discountPercent > 0 && (
+                        <span className="v7-product-discount-badge font-montserrat">
+                          {product.discountPercent}% OFF
+                        </span>
+                      )}
                       {primaryImage ? (
                         <img
-                          src={buildOptimizedCloudinaryUrl(primaryImage.url, {
+                          src={resolveAssetUrl(primaryImage.url, base, {
                             width: 480,
                             crop: 'fill',
                           })}
@@ -418,18 +537,16 @@ export function CatalogPage() {
                         <span className="muted">Belum ada foto</span>
                       )}
                     </div>
-                    <div className="v7-product-name">{product.name}</div>
-                    <div className="v7-product-meta">
-                      <span className="v7-product-price">
-                        {minPrice !== maxPrice
-                          ? `Mulai ${formatRupiah(minPrice)}`
-                          : formatRupiah(minPrice)}
-                      </span>
-                      <span
-                        className={totalStock > 0 ? 'v7-stock-available' : 'v7-stock-empty'}
-                      >
-                        {totalStock > 0 ? `${totalStock} tersedia` : 'Stok habis'}
-                      </span>
+                    <div className="v7-product-info-bar">
+                      <div className="v7-product-name font-montserrat">{product.name}</div>
+                      <div className="v7-product-meta">
+                        <span className="v7-product-price">{formatRupiah(minPrice)}</span>
+                        <span
+                          className={totalStock > 0 ? 'v7-stock-available' : 'v7-stock-empty'}
+                        >
+                          {totalStock > 0 ? `${totalStock} tersedia` : 'Stok habis'}
+                        </span>
+                      </div>
                     </div>
                   </Link>
                 );
@@ -437,6 +554,128 @@ export function CatalogPage() {
             </div>
           )}
         </section>
+      )}
+
+      {isCategoryLanding && isBellOpen && (
+        <div
+          className="catalog-glass-overlay"
+          role="presentation"
+          onClick={() => setIsBellOpen(false)}
+        >
+          <div
+            className="catalog-bell-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bell-panel-title"
+            data-testid="catalog-bell-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="catalog-bell-header">
+              <h2 id="bell-panel-title" className="catalog-bell-title font-montserrat">
+                Pemberitahuan
+              </h2>
+              <button
+                type="button"
+                className="catalog-bell-close font-montserrat"
+                data-testid="catalog-bell-close"
+                onClick={() => setIsBellOpen(false)}
+              >
+                Tutup
+              </button>
+            </div>
+            <p className="catalog-bell-subtitle">{bellNotice.subtitle}</p>
+            <div className="catalog-bell-list">
+              {bellNotice.items.map((item, idx) => (
+                <div key={`${idx}-${item.title}`} className="catalog-bell-item">
+                  {item.title && <h3 className="font-montserrat">{item.title}</h3>}
+                  {item.description && <p>{item.description}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isCategoryLanding && isMenuOpen && (
+        <div
+          className="catalog-glass-overlay catalog-drawer-overlay"
+          role="presentation"
+          onClick={() => setIsMenuOpen(false)}
+        >
+          <aside
+            className="catalog-quick-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-drawer-title"
+            data-testid="catalog-quick-drawer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="catalog-bell-header">
+              <h2 id="quick-drawer-title" className="catalog-bell-title font-montserrat">
+                Menu Cepat
+              </h2>
+              <button
+                type="button"
+                className="catalog-bell-close font-montserrat"
+                data-testid="catalog-menu-close"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Tutup
+              </button>
+            </div>
+
+            <form className="catalog-drawer-search" onSubmit={handleDrawerSearchSubmit}>
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                value={drawerSearch}
+                onChange={(e) => setDrawerSearch(e.target.value)}
+                placeholder="Cari perlengkapan sekolah"
+                aria-label="Cari perlengkapan sekolah"
+                data-testid="drawer-search-input"
+              />
+            </form>
+
+            <div className="catalog-drawer-section">
+              <div className="catalog-drawer-section-title font-montserrat">Kategori</div>
+              <div className="catalog-drawer-links">
+                {mainCategories.map((cat) => (
+                  <Link
+                    key={cat.id}
+                    to={`/katalog?kategori=${cat.id}`}
+                    className="catalog-drawer-link"
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    <span>{cat.title}</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="catalog-drawer-section">
+              <div className="catalog-drawer-section-title font-montserrat">Halaman Lain</div>
+              <div className="catalog-drawer-links">
+                <Link to="/beranda" className="catalog-drawer-link" onClick={() => setIsMenuOpen(false)}>
+                  <span>Beranda</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link to="/info-toko" className="catalog-drawer-link" onClick={() => setIsMenuOpen(false)}>
+                  <span>Info Toko</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link to="/keranjang" className="catalog-drawer-link" onClick={() => setIsMenuOpen(false)}>
+                  <span>Keranjang</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+                <Link to="/admin" className="catalog-drawer-link" onClick={() => setIsMenuOpen(false)}>
+                  <span>Admin Guru</span>
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </div>
+          </aside>
+        </div>
       )}
     </div>
   );

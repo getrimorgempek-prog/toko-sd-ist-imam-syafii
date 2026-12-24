@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useStore } from '../contexts/StoreContext';
+import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import { mapFirebaseAuthError } from '../utils/accessControl';
 
 export function AdminLoginPage() {
@@ -13,6 +15,7 @@ export function AdminLoginPage() {
     logout,
     isDemoAuth,
   } = useAuth();
+  const { settings } = useStore();
   const navigate = useNavigate();
 
   const [email, setEmail] = useState('');
@@ -20,6 +23,20 @@ export function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [useFallbackLogo, setUseFallbackLogo] = useState(false);
+
+  const base = import.meta.env.BASE_URL || '/';
+  const mobileBgUrl = `${base}assets/welcome/v9-welcome-bg-mobile.jpg`;
+  const desktopBgUrl = `${base}assets/welcome/layar-pembuka-desktop-clean.jpg`;
+  const defaultLogoUrl = `${base}assets/welcome/logo-welcome-circle.png`;
+
+  const trimmedSettingsLogoUrl = settings.logo?.url
+    ? settings.logo.url.includes('res.cloudinary.com') && settings.logo.url.includes('/upload/')
+      ? settings.logo.url.replace('/upload/', '/upload/e_trim/f_auto,q_auto,w_120,h_120,c_fit/')
+      : buildOptimizedCloudinaryUrl(settings.logo.url, { width: 120, crop: 'fit' })
+    : null;
+
+  const logoUrl = !useFallbackLogo && trimmedSettingsLogoUrl ? trimmedSettingsLogoUrl : defaultLogoUrl;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,25 +54,38 @@ export function AdminLoginPage() {
 
   return (
     <div className="login-v8-page">
+      <picture className="login-v8-bg" aria-hidden="true">
+        <source media="(min-width: 768px)" srcSet={desktopBgUrl} />
+        <img src={mobileBgUrl} alt="" decoding="async" />
+      </picture>
+
       <div className="login-v8-shell">
-        <div className="admin-kicker">RUANG ADMIN</div>
-        <h1 className="login-v8-heading">Masuk guru</h1>
+        <div className="login-v8-logo-wrap">
+          <img
+            src={logoUrl}
+            alt="Logo SD IST Imam Syafi'i"
+            className="login-v8-logo"
+            onError={() => setUseFallbackLogo(true)}
+          />
+        </div>
+
+        <div className="admin-kicker">RUANG GURU</div>
+        <h1 className="login-v8-heading font-montserrat">Masuk guru</h1>
 
         <div className="login-v8-welcome">
-          <div className="login-v8-welcome-title">Selamat datang</div>
           <p className="login-v8-welcome-sub">Masuk untuk mengelola toko sekolah.</p>
           <div className="login-v8-accent-bar" aria-hidden="true" />
         </div>
 
         {isDemoAuth && (
-          <div className="alert alert-warning" style={{ marginBottom: 16 }}>
+          <div className="login-v8-demo-notice" style={{ marginBottom: 14 }}>
             <strong>Mode Demo Lokal</strong> — Konfigurasi Firebase belum diisi. Anda dapat menguji
             peran <strong>Guru</strong> maupun simulasi <strong>Akun Bukan Guru</strong> di bawah.
           </div>
         )}
 
         {user && accessStatus === 'forbidden_non_teacher' && (
-          <div className="alert alert-error" style={{ marginBottom: 16 }}>
+          <div className="alert alert-error" style={{ marginBottom: 14 }}>
             Akun <strong>{user.email || user.uid}</strong> bukan UID guru yang diizinkan untuk
             mengakses ruang admin.
             <div style={{ marginTop: 8 }}>
@@ -67,7 +97,7 @@ export function AdminLoginPage() {
         )}
 
         {user && accessStatus === 'missing_teacher_config' && (
-          <div className="alert alert-error" style={{ marginBottom: 16 }}>
+          <div className="alert alert-error" style={{ marginBottom: 14 }}>
             <code>VITE_TEACHER_UID</code> belum diisi. Akses admin ditolak otomatis demi keamanan.
           </div>
         )}
@@ -117,18 +147,13 @@ export function AdminLoginPage() {
             </div>
           )}
 
-          <button
-            type="submit"
-            className="login-v8-btn-primary"
-            disabled={submitting}
-          >
+          <button type="submit" className="login-v8-btn-primary" disabled={submitting}>
             <span>{submitting ? 'Memproses...' : 'Masuk'}</span>
             <span aria-hidden="true">→</span>
           </button>
 
           <Link to="/beranda" className="login-v8-btn-secondary">
             <span>Kembali ke toko</span>
-            <span aria-hidden="true">→</span>
           </Link>
         </form>
 
@@ -162,7 +187,7 @@ export function AdminLoginPage() {
           </div>
         )}
 
-        <p className="muted" style={{ textAlign: 'center', fontSize: '0.8rem', marginTop: 18 }}>
+        <p className="login-v8-footnote">
           Tidak ada pendaftaran publik. Akun guru dibuat melalui Firebase Authentication oleh
           pengelola sekolah.
         </p>

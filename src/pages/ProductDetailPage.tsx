@@ -1,5 +1,5 @@
 import { centerOf, revealDetail, type MotionPoint } from '../utils/motion';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ShoppingCart } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { SizeGuidePanel } from '../components/SizeGuidePanel';
@@ -15,6 +15,20 @@ import {
   makeBundleVariantKey,
 } from '../utils/bundleStock';
 import { isSizeGuideDisplayable } from '../utils/sizeGuide';
+
+function resolveAssetUrl(
+  url: string,
+  base: string,
+  options: { width: number; crop: 'fill' | 'fit' | 'limit' },
+): string {
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+    return buildOptimizedCloudinaryUrl(url, options);
+  }
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return `${base}${url.slice(1)}`;
+  }
+  return url;
+}
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -35,6 +49,8 @@ export function ProductDetailPage() {
   const backTo = navState?.backTo || '/katalog';
   const motionOrigin = navState?.motionOrigin;
   const { products, cart, addToCart, isDemo } = useStore();
+  const base = import.meta.env.BASE_URL || '/';
+  const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const product = products.find((p) => p.id === id);
 
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
@@ -381,7 +397,7 @@ export function ProductDetailPage() {
 
         {activeImage ? (
           <img
-            src={buildOptimizedCloudinaryUrl(activeImage.url, { width: 900, crop: 'limit' })}
+            src={resolveAssetUrl(activeImage.url, base, { width: 900, crop: 'limit' })}
             alt={activeImage.alt || product.name}
             className="detail-hero-img"
           />
@@ -391,6 +407,19 @@ export function ProductDetailPage() {
       </div>
 
       <div className="detail-sheet">
+        <div className="detail-glass-intro-card">
+          <div className="detail-title-row">
+            <h1 className="detail-title font-montserrat">{product.name}</h1>
+            {activeVariant && (
+              <span className="detail-price" data-testid="detail-active-price">
+                {formatRupiah(activeVariant.price)}
+              </span>
+            )}
+          </div>
+
+          <p className="detail-desc">{product.description}</p>
+        </div>
+
         {orderedImages.length > 1 && (
           <div className="detail-thumbs">
             {orderedImages.map((img, idx) => (
@@ -403,24 +432,13 @@ export function ProductDetailPage() {
                 }`}
               >
                 <img
-                  src={buildOptimizedCloudinaryUrl(img.url, { width: 140, crop: 'fill' })}
+                  src={resolveAssetUrl(img.url, base, { width: 140, crop: 'fill' })}
                   alt={img.alt}
                 />
               </button>
             ))}
           </div>
         )}
-
-        <div className="detail-title-row">
-          <h1 className="detail-title">{product.name}</h1>
-          {activeVariant && (
-            <span className="detail-price" data-testid="detail-active-price">
-              {formatRupiah(activeVariant.price)}
-            </span>
-          )}
-        </div>
-
-        <p className="detail-desc">{product.description}</p>
 
         {product.isSetSingleSize && (
           <div className="detail-set-note">
@@ -531,15 +549,29 @@ export function ProductDetailPage() {
           </div>
         )}
 
-        <button
-          type="button"
-          className="detail-cta-btn"
-          data-testid="add-to-cart-btn"
-          disabled={!activeVariant || activeVariant.availableStock <= 0}
-          onClick={handleAdd}
-        >
-          Tambah ke keranjang
-        </button>
+        <div className="detail-action-row">
+          <Link
+            to="/keranjang"
+            className="detail-cart-icon-btn"
+            data-testid="detail-cart-link"
+            aria-label="Lihat keranjang"
+          >
+            <ShoppingCart size={21} strokeWidth={2} aria-hidden="true" />
+            {totalCartItems > 0 && (
+              <span className="detail-cart-icon-badge">{totalCartItems}</span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            className="detail-cta-btn"
+            data-testid="add-to-cart-btn"
+            disabled={!activeVariant || activeVariant.availableStock <= 0}
+            onClick={handleAdd}
+          >
+            Tambah ke keranjang
+          </button>
+        </div>
 
         {addedNotice && (
           <div className="alert alert-success" style={{ marginTop: 12 }} data-testid="added-notice">

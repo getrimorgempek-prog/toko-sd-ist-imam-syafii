@@ -254,7 +254,7 @@ export function AdminDashboardPage() {
             {recentTransactions.map((tx) => (
               <div key={tx.id} className="report-mini-row">
                 <div style={{ minWidth: 0 }}>
-                  <strong style={{ fontSize: '0.9rem', color: 'var(--navy)' }}>{tx.title}</strong>
+                  <strong style={{ fontSize: '0.9rem' }}>{tx.title}</strong>
                   <div className="muted" style={{ fontSize: '0.78rem' }}>
                     {tx.subtitle}
                   </div>

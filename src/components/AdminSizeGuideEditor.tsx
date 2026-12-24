@@ -159,7 +159,7 @@ export function AdminSizeGuideEditor({ product }: AdminSizeGuideEditorProps) {
       <div className="admin-v8-card-head" style={{ marginBottom: 0 }}>
         <div>
           <div className="admin-kicker">EDIT PANDUAN</div>
-          <h2 style={{ margin: '2px 0 0', color: 'var(--navy)' }}>
+          <h2 style={{ margin: '2px 0 0' }}>
             {product.name} · Satuan cm
           </h2>
         </div>

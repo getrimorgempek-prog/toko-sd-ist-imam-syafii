@@ -1,4 +1,4 @@
-import { Home, Info, LayoutGrid, ShoppingCart, Shield } from 'lucide-react';
+import { Home, LayoutGrid, Lock, ShoppingCart, Shield } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
@@ -9,6 +9,11 @@ export function Layout() {
   const location = useLocation();
   const isHomeRoute = location.pathname === '/beranda';
   const isDetailRoute = location.pathname.startsWith('/produk/');
+  const isCatalogGlass =
+    location.pathname === '/katalog' ||
+    location.pathname === '/keranjang' ||
+    location.pathname === '/info-toko' ||
+    isDetailRoute;
   const isCleanMobileRoute =
     location.pathname === '/beranda' ||
     location.pathname === '/katalog' ||
@@ -16,10 +21,12 @@ export function Layout() {
     location.pathname === '/info-toko' ||
     isDetailRoute;
   const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const base = import.meta.env.BASE_URL || '/';
 
   const shellClass = [
     'layout-shell',
     isHomeRoute ? 'layout-home-bleed' : '',
+    isCatalogGlass ? 'layout-catalog-glass' : '',
     isCleanMobileRoute ? 'layout-mobile-clean' : '',
     isDetailRoute ? 'layout-detail-mobile' : '',
   ]
@@ -45,7 +52,7 @@ export function Layout() {
             />
           ) : (
             <img
-              src="/assets/v8/ab9da33cd4795399e114beb685dbff2b43007f9474a0db827014e9638089e27b.png"
+              src={`${base}assets/welcome/logo-welcome-circle.png`}
               alt="Logo SD IST Imam Syafi'i"
               className="brand-logo"
             />
@@ -90,8 +97,8 @@ export function Layout() {
           <span>Keranjang</span>
         </NavLink>
         <NavLink to="/info-toko">
-          <Info size={20} strokeWidth={2.1} />
-          <span>Info</span>
+          <Lock size={20} strokeWidth={2.1} />
+          <span>Admin</span>
         </NavLink>
       </nav>
     </div>

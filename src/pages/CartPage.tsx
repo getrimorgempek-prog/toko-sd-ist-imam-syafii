@@ -13,6 +13,20 @@ import {
   type CartVerificationResult,
 } from '../utils/cartCheckout';
 
+function resolveAssetUrl(
+  url: string,
+  base: string,
+  options: { width: number; crop: 'fill' | 'fit' | 'limit' },
+): string {
+  if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
+    return buildOptimizedCloudinaryUrl(url, options);
+  }
+  if (url.startsWith('/') && !url.startsWith('//')) {
+    return `${base}${url.slice(1)}`;
+  }
+  return url;
+}
+
 export function CartPage() {
   const {
     cart,
@@ -24,6 +38,7 @@ export function CartPage() {
     acknowledgeCartPrices,
     refreshCatalogForCheckout,
   } = useStore();
+  const base = import.meta.env.BASE_URL || '/';
 
   const [checking, setChecking] = useState(false);
   const [checkError, setCheckError] = useState('');
@@ -104,7 +119,7 @@ export function CartPage() {
   return (
     <div className="cart-v8">
       <div className="catalog-header-row">
-        <h1 className="cart-title">Keranjang ({totalQty})</h1>
+        <h1 className="cart-title font-montserrat">Keranjang ({totalQty})</h1>
         {isDemo && (
           <span className="catalog-demo-pill" title="Data contoh lokal — belum terhubung Firebase">
             Mode Demo
@@ -113,12 +128,12 @@ export function CartPage() {
       </div>
 
       {items.length === 0 ? (
-        <div className="card cart-empty-card">
-          <p className="muted" style={{ marginTop: 0 }}>
+        <div className="home-empty-card cart-empty-card">
+          <p style={{ marginTop: 0 }}>
             Keranjang belanja Anda masih kosong.
           </p>
-          <Link to="/katalog" className="btn btn-primary btn-sm">
-            Jelajahi Produk
+          <Link to="/katalog" className="home-hero-cta font-montserrat" style={{ margin: 0 }}>
+            <span>Jelajahi Produk</span>
           </Link>
         </div>
       ) : (
@@ -138,7 +153,7 @@ export function CartPage() {
                 >
                   {item.imageUrl ? (
                     <img
-                      src={buildOptimizedCloudinaryUrl(item.imageUrl, {
+                      src={resolveAssetUrl(item.imageUrl, base, {
                         width: 240,
                         crop: 'fill',
                       })}
@@ -157,7 +172,7 @@ export function CartPage() {
                       to={`/produk/${item.productId}`}
                       state={{ backTo: '/keranjang' }}
                       onClick={(event) => handleOpenProduct(event, item.productId)}
-                      className="cart-item-name"
+                      className="cart-item-name font-montserrat"
                     >
                       {item.productName}
                     </Link>

@@ -56,8 +56,8 @@ export function AdminMediaPage() {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
-      <h1 style={{ margin: 0 }}>Media Cloudinary</h1>
+    <div className="admin-v8-page">
+      <h1 className="admin-v8-title">Media Cloudinary</h1>
       <p className="muted" style={{ margin: 0 }}>
         Semua aset yang diunggah tercatat di sini. Aset yang masih digunakan oleh produk, kategori,
         banner, logo, atau QRIS dilindungi dari penghapusan permanen.

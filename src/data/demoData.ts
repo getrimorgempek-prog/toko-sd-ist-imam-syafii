@@ -24,24 +24,51 @@ function makeSetPutraGuide(title: string): SizeGuide {
     accent: 'Putra',
     published: true,
     isDemoData: true,
-    toleranceNote: 'Toleransi jahit ±1–2 cm. Data contoh, konfirmasikan dengan penjahit.',
+    toleranceNote:
+      'Bentangkan pakaian di permukaan rata. Ukur panjang celana dari ban pinggang (toleransi jahit ±1–2 cm).',
     points: [
       { code: 'A', label: 'Lebar dada', description: 'Ukur mendatar dari ketiak kiri ke ketiak kanan.' },
       { code: 'B', label: 'Panjang baju', description: 'Ukur dari pangkal bahu sampai tepi bawah baju.' },
       { code: 'C', label: 'Panjang lengan', description: 'Ukur dari jahitan bahu sampai ujung lengan.' },
-      { code: 'D', label: 'Panjang celana', description: 'Ukur dari tepi atas pinggang sampai ujung bawah celana.' },
+      {
+        code: 'D',
+        label: 'Panjang celana',
+        description: 'Ukur dari tepi atas ban pinggang sampai ujung bawah celana.',
+      },
+      {
+        code: 'E',
+        label: 'Lingkar pinggang',
+        description: 'Ukur keliling ban pinggang celana dalam posisi rata.',
+      },
     ],
     columns: [
       { key: 'dada', label: 'Lebar dada' },
       { key: 'baju', label: 'Panjang baju' },
       { key: 'lengan', label: 'Panjang lengan' },
       { key: 'celana', label: 'Panjang celana' },
+      { key: 'pinggang', label: 'Lingkar pinggang' },
     ],
     rows: [
-      { variantId: 'v-s', sizeLabel: 'Set S', values: { dada: '36', baju: '48', lengan: '17', celana: '68' } },
-      { variantId: 'v-m', sizeLabel: 'Set M', values: { dada: '39', baju: '52', lengan: '18', celana: '74' } },
-      { variantId: 'v-l', sizeLabel: 'Set L', values: { dada: '42', baju: '56', lengan: '19', celana: '80' } },
-      { variantId: 'v-xl', sizeLabel: 'Set XL', values: { dada: '45', baju: '60', lengan: '20', celana: '86' } },
+      {
+        variantId: 'v-s',
+        sizeLabel: 'Set S',
+        values: { dada: '36', baju: '48', lengan: '17', celana: '68', pinggang: '56' },
+      },
+      {
+        variantId: 'v-m',
+        sizeLabel: 'Set M',
+        values: { dada: '39', baju: '52', lengan: '18', celana: '74', pinggang: '60' },
+      },
+      {
+        variantId: 'v-l',
+        sizeLabel: 'Set L',
+        values: { dada: '42', baju: '56', lengan: '19', celana: '80', pinggang: '64' },
+      },
+      {
+        variantId: 'v-xl',
+        sizeLabel: 'Set XL',
+        values: { dada: '45', baju: '60', lengan: '20', celana: '86', pinggang: '68' },
+      },
     ],
   };
 }
@@ -223,7 +250,7 @@ export const DEMO_BANNERS: BannerItem[] = [
     id: 'banner-utama-1',
     title: "SD IST Imam Syafi'i",
     description: 'Tulungagung',
-    buttonLabel: 'Lihat Produk',
+    buttonLabel: 'Beli Sekarang',
     buttonTarget: '/katalog',
     active: true,
     order: 1,
@@ -242,6 +269,7 @@ export const DEMO_PRODUCTS: Product[] = [
     isSetSingleSize: true,
     description:
       'Set seragam Merah Putih Putra (atasan & celana ukuran sama). Harga dan stok contoh; sesuaikan dengan data penjahit/sekolah.',
+    discountPercent: 10,
     featured: true,
     active: true,
     images: [
@@ -268,6 +296,7 @@ export const DEMO_PRODUCTS: Product[] = [
     isSetSingleSize: true,
     description:
       'Set seragam Merah Putih Putri (atasan & rok ukuran sama). Jilbab dijual terpisah. Harga dan stok contoh.',
+    discountPercent: 10,
     featured: true,
     active: true,
     images: [
@@ -376,6 +405,7 @@ export const DEMO_PRODUCTS: Product[] = [
     isSetSingleSize: true,
     description:
       'Wajib 1 set (atasan & rok) dengan satu pilihan ukuran yang sama. Harga paket disesuaikan bersama penjahit dan guru. Jilbab dijual terpisah.',
+    discountPercent: 10,
     featured: true,
     active: true,
     images: [
@@ -545,6 +575,7 @@ export const DEMO_PRODUCTS: Product[] = [
     category: 'tas',
     gender: 'Umum',
     description: "Tas ransel sekolah SD IST Imam Syafi'i. Harga dan stok contoh.",
+    discountPercent: 10,
     featured: true,
     active: true,
     images: [demoImg('/assets/v8/demo-tas-sekolah.png', 'demo/tas-sekolah', 'Tas Sekolah')],

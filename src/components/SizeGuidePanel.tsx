@@ -59,7 +59,7 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
           <span className={`size-guide-badge badge-${guide.accent}`}>{guide.accent}</span>
         </div>
 
-        <h2 id="size-guide-title" className="size-guide-title">
+        <h2 id="size-guide-title" className="size-guide-title font-montserrat">
           {guide.title}
         </h2>
         <div className="size-guide-subtitle">
@@ -74,7 +74,7 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
         )}
 
         <div className="size-guide-points-card">
-          <div className="size-guide-card-heading">Cara mengukur (dalam cm)</div>
+          <div className="size-guide-card-heading font-montserrat">Cara mengukur (dalam cm)</div>
           <SizeGuideIllustration template={guide.template} accent={guide.accent} />
           <div className="size-guide-points-list">
             {guide.points.map((point) => (
@@ -93,8 +93,10 @@ export function SizeGuidePanel({ guide, selectedVariantId, onClose, origin }: Si
 
         <div className="size-guide-table-card">
           <div className="size-guide-table-header">
-            <span className="size-guide-card-heading">Tabel ukuran</span>
-            <span className="size-guide-unit">cm</span>
+            <span className="size-guide-card-heading font-montserrat">Tabel ukuran</span>
+            <span className="size-guide-unit">
+              {guide.isDemoData ? 'Data contoh · cm' : 'cm'}
+            </span>
           </div>
 
           <div className="size-guide-table-wrap">

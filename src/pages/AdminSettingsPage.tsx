@@ -1,9 +1,17 @@
-import { Database, Download, LogOut } from 'lucide-react';
+import { Bell, Database, Download, LogOut, Plus, Ruler, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AdminSizeGuideEditor } from '../components/AdminSizeGuideEditor';
 import { MediaUploader } from '../components/MediaUploader';
 import { useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
+import type { BellNoticeConfig } from '../types/store';
+import {
+  DEFAULT_BELL_NOTICE,
+  MAX_BELL_NOTICE_ITEMS,
+  parseBellNotice,
+  serializeBellNotice,
+} from '../utils/bellNotice';
 import {
   parseAndValidateStoreBackup,
   toJakartaDateKey,
@@ -29,19 +37,88 @@ export function AdminSettingsPage() {
   } = useStore();
 
   const [storeForm, setStoreForm] = useState(settings);
+  const [bellForm, setBellForm] = useState<BellNoticeConfig>(() =>
+    parseBellNotice(settings.orderGuide),
+  );
+  const [selectedGuideProductId, setSelectedGuideProductId] = useState<string>(
+    () => products.find((p) => p.category === 'seragam')?.id || products[0]?.id || '',
+  );
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setStoreForm(settings);
+    setBellForm(parseBellNotice(settings.orderGuide));
   }, [settings]);
+
+  useEffect(() => {
+    if (!products.some((p) => p.id === selectedGuideProductId)) {
+      setSelectedGuideProductId(
+        products.find((p) => p.category === 'seragam')?.id || products[0]?.id || '',
+      );
+    }
+  }, [products, selectedGuideProductId]);
+
+  const selectedGuideProduct =
+    products.find((p) => p.id === selectedGuideProductId) || products[0] || null;
 
   async function handleSaveStoreInfo(e: FormEvent) {
     e.preventDefault();
     setErrorMsg('');
-    await saveSettings(storeForm);
-    setStatusMsg('Identitas toko, kontak WA, alamat, jam layanan & metode bayar tersimpan.');
+    try {
+      await saveSettings({ ...storeForm, orderGuide: settings.orderGuide });
+      setStatusMsg('Identitas toko, kontak WA, alamat, jam layanan & metode bayar tersimpan.');
+    } catch (err) {
+      setStatusMsg('');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pengaturan toko.');
+    }
+  }
+
+  async function handleSaveBellNotice(e: FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    try {
+      const serialized = serializeBellNotice(bellForm);
+      const nextSettings = { ...settings, ...storeForm, orderGuide: serialized };
+      await saveSettings(nextSettings);
+      setStoreForm(nextSettings);
+      setBellForm(parseBellNotice(serialized));
+      setStatusMsg('Teks pemberitahuan lonceng berhasil diperbarui di menu Produk.');
+    } catch (err) {
+      setStatusMsg('');
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal menyimpan pemberitahuan lonceng.');
+    }
+  }
+
+  function handleBellItemChange(index: number, field: 'title' | 'description', value: string) {
+    setBellForm((prev) => ({
+      ...prev,
+      items: prev.items.map((item, idx) => (idx === index ? { ...item, [field]: value } : item)),
+    }));
+  }
+
+  function handleAddBellItem() {
+    setBellForm((prev) => {
+      if (prev.items.length >= MAX_BELL_NOTICE_ITEMS) return prev;
+      return { ...prev, items: [...prev.items, { title: '', description: '' }] };
+    });
+  }
+
+  function handleRemoveBellItem(index: number) {
+    setBellForm((prev) => {
+      if (prev.items.length <= 1) return prev;
+      return { ...prev, items: prev.items.filter((_, idx) => idx !== index) };
+    });
+  }
+
+  function handleResetBellDefault() {
+    setBellForm({
+      subtitle: DEFAULT_BELL_NOTICE.subtitle,
+      items: DEFAULT_BELL_NOTICE.items.map((item) => ({ ...item })),
+    });
+    setStatusMsg('Form pemberitahuan dikembalikan ke teks bawaan. Klik Simpan untuk menerapkan.');
+    setErrorMsg('');
   }
 
   function handleDownloadJson() {
@@ -148,7 +225,7 @@ export function AdminSettingsPage() {
       </section>
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 14 }}>
-        <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)' }}>
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
           1. Logo &amp; Identitas Toko
         </h2>
         <MediaUploader
@@ -158,7 +235,7 @@ export function AdminSettingsPage() {
           defaultAlt={`Logo ${settings.storeName}`}
           onSaveReference={async (nextMedia) => {
             const old = settings.logo;
-            const nextSettings = { ...storeForm, logo: nextMedia };
+            const nextSettings = { ...storeForm, orderGuide: settings.orderGuide, logo: nextMedia };
             await saveSettings(nextSettings);
             setStoreForm(nextSettings);
             await registerUploadedMedia(nextMedia, 'logo', 'store-logo', 'Logo Toko');
@@ -248,7 +325,7 @@ export function AdminSettingsPage() {
       </section>
 
       <section className="admin-v8-card">
-        <h2 style={{ marginTop: 0, fontSize: '1.15rem', color: 'var(--navy)' }}>
+        <h2 style={{ marginTop: 0, fontSize: '1.15rem' }}>
           2. Gambar QRIS Pembayaran
         </h2>
         <MediaUploader
@@ -259,7 +336,7 @@ export function AdminSettingsPage() {
           helperText="QRIS tampil di halaman Info Toko hanya jika kotak 'QRIS aktif' dicentang."
           onSaveReference={async (nextMedia) => {
             const old = settings.qrisImage;
-            const nextSettings = { ...storeForm, qrisImage: nextMedia };
+            const nextSettings = { ...storeForm, orderGuide: settings.orderGuide, qrisImage: nextMedia };
             await saveSettings(nextSettings);
             setStoreForm(nextSettings);
             await registerUploadedMedia(nextMedia, 'qris', 'store-qris', 'QRIS Toko');
@@ -271,9 +348,158 @@ export function AdminSettingsPage() {
         />
       </section>
 
+      <section
+        className="admin-v8-card"
+        style={{ display: 'grid', gap: 14 }}
+        data-testid="settings-bell-section"
+      >
+        <div className="admin-v8-card-head" style={{ marginBottom: 0 }}>
+          <h2
+            style={{
+              margin: 0,
+              fontSize: '1.15rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <Bell size={18} /> 3. Pemberitahuan Lonceng (Menu Produk)
+          </h2>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleResetBellDefault}
+          >
+            Reset Default
+          </button>
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+          Atur teks yang muncul saat wali murid menekan ikon lonceng pada halaman Produk.
+        </p>
+
+        <form onSubmit={handleSaveBellNotice} style={{ display: 'grid', gap: 12 }}>
+          <div className="field" style={{ marginBottom: 0 }}>
+            <label htmlFor="bell-subtitle">Subjudul panel pemberitahuan</label>
+            <input
+              id="bell-subtitle"
+              data-testid="settings-bell-subtitle"
+              value={bellForm.subtitle}
+              onChange={(e) => setBellForm({ ...bellForm, subtitle: e.target.value })}
+              placeholder="Contoh: Informasi layanan toko"
+            />
+          </div>
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            {bellForm.items.map((item, idx) => (
+              <div key={idx} className="admin-subcard">
+                <div className="admin-v8-card-head" style={{ marginBottom: 0 }}>
+                  <strong style={{ fontSize: '0.9rem' }}>Poin #{idx + 1}</strong>
+                  {bellForm.items.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      aria-label={`Hapus poin pemberitahuan ${idx + 1}`}
+                      onClick={() => handleRemoveBellItem(idx)}
+                      style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                    >
+                      <Trash2 size={14} /> Hapus
+                    </button>
+                  )}
+                </div>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor={`bell-title-${idx}`}>Judul poin</label>
+                  <input
+                    id={`bell-title-${idx}`}
+                    data-testid={`settings-bell-title-${idx}`}
+                    value={item.title}
+                    onChange={(e) => handleBellItemChange(idx, 'title', e.target.value)}
+                    placeholder="Contoh: Pemesanan lewat WhatsApp"
+                  />
+                </div>
+                <div className="field" style={{ marginBottom: 0 }}>
+                  <label htmlFor={`bell-desc-${idx}`}>Isi / keterangan</label>
+                  <textarea
+                    id={`bell-desc-${idx}`}
+                    rows={2}
+                    data-testid={`settings-bell-desc-${idx}`}
+                    value={item.description}
+                    onChange={(e) => handleBellItemChange(idx, 'description', e.target.value)}
+                    placeholder="Contoh: Kirim daftar belanja dari Keranjang."
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {bellForm.items.length < MAX_BELL_NOTICE_ITEMS && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleAddBellItem}
+              >
+                <Plus size={15} /> Tambah Poin
+              </button>
+            )}
+            <button
+              type="submit"
+              className="btn btn-primary btn-sm"
+              data-testid="save-bell-notice-btn"
+            >
+              Simpan Pemberitahuan Lonceng
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section
+        className="admin-v8-card"
+        style={{ display: 'grid', gap: 14 }}
+        data-testid="settings-size-guide-section"
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontSize: '1.15rem',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <Ruler size={18} /> 4. Edit Panduan Ukuran
+        </h2>
+        <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+          Pilih produk untuk menyunting ukuran dalam satuan cm, menyimpan draf privat, atau
+          menerbitkan panduan langsung ke halaman detail produk.
+        </p>
+
+        {products.length > 0 ? (
+          <>
+            <div className="field" style={{ marginBottom: 0 }}>
+              <label htmlFor="settings-guide-product">Pilih produk</label>
+              <select
+                id="settings-guide-product"
+                data-testid="settings-guide-product-select"
+                value={selectedGuideProduct?.id || ''}
+                onChange={(e) => setSelectedGuideProductId(e.target.value)}
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.category})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {selectedGuideProduct && <AdminSizeGuideEditor product={selectedGuideProduct} />}
+          </>
+        ) : (
+          <div className="muted">Belum ada produk yang tersedia untuk diedit panduannya.</div>
+        )}
+      </section>
+
       <section className="admin-v8-card" style={{ display: 'grid', gap: 14 }}>
-        <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)' }}>
-          3. Banner Beranda
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+          5. Banner Beranda
         </h2>
         {banners.map((banner) => (
           <div key={banner.id} className="admin-subcard">
@@ -335,8 +561,8 @@ export function AdminSettingsPage() {
       </section>
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 12 }}>
-        <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)' }}>
-          4. Produk Unggulan (Pilihan sekolah)
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+          6. Produk Unggulan (Pilihan sekolah)
         </h2>
         <div style={{ display: 'grid', gap: 6 }}>
           {products.map((p) => (
@@ -353,8 +579,8 @@ export function AdminSettingsPage() {
       </section>
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 14 }}>
-        <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)' }}>
-          5. Kategori Produk
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+          7. Kategori Produk
         </h2>
         {categories.map((cat) => (
           <div key={cat.id} className="admin-subcard">
@@ -395,8 +621,8 @@ export function AdminSettingsPage() {
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 10 }}>
         <div className="admin-v8-card-head">
-          <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--navy)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Database size={18} /> 6. Cadangan data
+          <h2 style={{ margin: 0, fontSize: '1.15rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Database size={18} /> 8. Cadangan data
           </h2>
           <span className="admin-v8-link-muted">Format JSON</span>
         </div>

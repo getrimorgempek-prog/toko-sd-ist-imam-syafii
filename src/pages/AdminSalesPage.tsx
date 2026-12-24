@@ -300,7 +300,7 @@ export function AdminSalesPage() {
           )}
 
           <div className="po-header-banner">
-            <div className="admin-kicker" style={{ color: '#9cd7c2' }}>
+            <div className="admin-kicker">
               {activeSale.orderNumber} / {METHOD_LABEL[activeSale.paymentMethod]}
             </div>
             <div className="po-progress-title" data-testid="active-sale-amount">
@@ -318,7 +318,7 @@ export function AdminSalesPage() {
           </div>
 
           <div className="admin-subcard">
-            <strong style={{ color: 'var(--navy)' }}>Rincian pesanan</strong>
+            <strong>Rincian pesanan</strong>
             {activeSale.items.map((item) => {
               const inv = inventory.find(
                 (i) => i.productId === item.productId && i.variantId === item.variantId,
@@ -347,7 +347,7 @@ export function AdminSalesPage() {
           <div className="admin-form-grid">
             <div className="admin-subcard">
               <div className="muted" style={{ fontSize: '0.78rem' }}>Pembayaran</div>
-              <strong style={{ color: 'var(--navy)' }}>
+              <strong>
                 {activeSale.paymentStatus === 'paid'
                   ? 'Lunas (dikonfirmasi guru)'
                   : activeSale.paymentStatus === 'refunded'
@@ -359,7 +359,7 @@ export function AdminSalesPage() {
             </div>
             <div className="admin-subcard">
               <div className="muted" style={{ fontSize: '0.78rem' }}>Pengambilan</div>
-              <strong style={{ color: 'var(--navy)' }}>
+              <strong>
                 {activeSale.pickupStatus === 'picked_up'
                   ? 'Sudah diambil'
                   : activeSale.pickupStatus === 'cancelled'
@@ -438,7 +438,7 @@ export function AdminSalesPage() {
 
           {activeSale.paymentStatus === 'paid' && activeSale.pickupStatus === 'picked_up' && (
             <div className="admin-subcard">
-              <strong style={{ fontSize: '0.92rem', color: 'var(--navy)' }}>
+              <strong style={{ fontSize: '0.92rem' }}>
                 Retur Setelah Pengambilan
               </strong>
               {activeSale.items.map((item) => {
@@ -496,7 +496,7 @@ export function AdminSalesPage() {
       )}
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+        <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
           Catat Penjualan Baru (WA / Sekolah)
         </h2>
 
@@ -666,7 +666,7 @@ export function AdminSalesPage() {
 
       {reversals.length > 0 && (
         <section className="admin-v8-card">
-          <h2 style={{ marginTop: 0, fontSize: '1.05rem', color: 'var(--navy)' }}>
+          <h2 style={{ marginTop: 0, fontSize: '1.05rem' }}>
             Riwayat Pembalikan / Retur ({reversals.length})
           </h2>
           <div style={{ display: 'grid', gap: 8 }}>

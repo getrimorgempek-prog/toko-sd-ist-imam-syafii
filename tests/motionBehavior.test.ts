@@ -136,7 +136,7 @@ describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Mot
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
     expect(css).toContain('filter: brightness(0.92)');
     expect(css).toContain('.page-slide-viewport');
-    expect(css).toContain('@keyframes welcome-fade-in');
+    expect(css).toContain('@keyframes welcome-glass-appear');
   });
 
   it('resolveRouteTransition menentukan arah maju/mundur/fade/none sesuai urutan menu wali murid & guru', () => {
@@ -175,7 +175,7 @@ describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Mot
     expect(resolveRouteTransition('/beranda', '/katalog', 'root')).toBe('none');
   });
 
-  it('WelcomePage menampilkan desain sage baru dengan loading 5 detik, titik dekoratif, dan tombol Jelajahi toko', () => {
+  it('WelcomePage menampilkan desain Glassmorphism v9 dengan loading 2.8 detik, titik dekoratif, dan tombol pelanggan/admin', () => {
     const welcomeSrc = fs.readFileSync(
       path.resolve(__dirname, '../src/pages/WelcomePage.tsx'),
       'utf8',
@@ -188,14 +188,15 @@ describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Mot
     expect(welcomeSrc).toContain('Tulungagung');
     expect(welcomeSrc).toContain('أَهْلًا وَسَهْلًا');
     expect(welcomeSrc).toContain('Sedang memuat');
-    expect(welcomeSrc).toContain('Jelajahi toko');
-    expect(welcomeSrc).toContain('5000');
-    expect(welcomeSrc).toContain('350');
+    expect(welcomeSrc).toContain('Masuk sebagai pelanggan');
+    expect(welcomeSrc).toContain('Masuk sebagai admin');
+    expect(welcomeSrc).toContain('2800');
     expect(welcomeSrc).toContain('aria-hidden="true"');
-    expect(css).toContain('welcome-progress-run 5000ms linear forwards');
-    expect(css).toContain('welcome-fade-in 250ms');
-    expect(css).toContain('welcome-text-rise 280ms');
-    expect(css).toContain('welcome-fade-in 200ms');
+    expect(css).toContain('rgba(38, 51, 34, 0.63)');
+    expect(css).toContain('rgba(38, 51, 34, 0.78)');
+    expect(css).toContain('#f1e1cc');
+    expect(css).toContain('backdrop-filter: blur(7px)');
+    expect(css).toContain('welcome-glass-appear 280ms');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 });

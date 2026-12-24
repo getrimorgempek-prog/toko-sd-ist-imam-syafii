@@ -1,154 +1,184 @@
 import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import { prefersReducedMotion } from '../utils/motion';
 
-const LOADING_DURATION_MS = 5000;
+const LOADING_DURATION_MS = 2800;
 const DOT_INTERVAL_MS = 350;
 
 export function WelcomePage() {
   const { settings } = useStore();
   const [reducedMotion] = useState(() => prefersReducedMotion());
   const [isReady, setIsReady] = useState(false);
-  const [dotStep, setDotStep] = useState(1);
+  const [progress, setProgress] = useState(() => (prefersReducedMotion() ? 1 : 0));
+  const [dotCount, setDotCount] = useState<1 | 2 | 3>(1);
+  const [useFallbackLogo, setUseFallbackLogo] = useState(false);
 
   const base = import.meta.env.BASE_URL || '/';
-  const mobileBgUrl = `${base}assets/welcome/layar-pembuka-mobile-clean.jpg`;
+  const mobileBgUrl = `${base}assets/welcome/v9-welcome-bg-mobile.jpg`;
   const desktopBgUrl = `${base}assets/welcome/layar-pembuka-desktop-clean.jpg`;
-  const defaultLogoUrl = `${base}assets/v8/ab9da33cd4795399e114beb685dbff2b43007f9474a0db827014e9638089e27b.png`;
+  const defaultLogoUrl = `${base}assets/welcome/logo-welcome-circle.png`;
 
-  const logoUrl = settings.logo?.url
-    ? buildOptimizedCloudinaryUrl(settings.logo.url, { width: 192, crop: 'fit' })
-    : defaultLogoUrl;
+  const trimmedSettingsLogoUrl = settings.logo?.url
+    ? settings.logo.url.includes('res.cloudinary.com') && settings.logo.url.includes('/upload/')
+      ? settings.logo.url.replace('/upload/', '/upload/e_trim/f_auto,q_auto,w_264,h_264,c_fit/')
+      : buildOptimizedCloudinaryUrl(settings.logo.url, { width: 264, crop: 'fit' })
+    : null;
 
-  // Timer tunggal 5.000 ms (dependency kosong agar tidak reset saat komponen dirender ulang)
+  const logoUrl = !useFallbackLogo && trimmedSettingsLogoUrl ? trimmedSettingsLogoUrl : defaultLogoUrl;
+
   useEffect(() => {
-    const doneTimer = window.setTimeout(() => {
-      setIsReady(true);
-    }, LOADING_DURATION_MS);
+    let rafId = 0;
+    let startTime: number | null = null;
 
-    let dotTimer: number | null = null;
-    if (!reducedMotion) {
-      dotTimer = window.setInterval(() => {
-        setDotStep((prev) => (prev >= 3 ? 1 : prev + 1));
-      }, DOT_INTERVAL_MS);
+    if (reducedMotion) {
+      setProgress(1);
+      const timerId = window.setTimeout(() => {
+        setIsReady(true);
+      }, LOADING_DURATION_MS);
+
+      return () => {
+        window.clearTimeout(timerId);
+      };
     }
 
+    const tick = (now: number) => {
+      if (startTime === null) {
+        startTime = now;
+      }
+      const elapsed = now - startTime;
+      const ratio = Math.min(elapsed / LOADING_DURATION_MS, 1);
+      setProgress(ratio);
+
+      if (ratio < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        setIsReady(true);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
     return () => {
-      window.clearTimeout(doneTimer);
-      if (dotTimer !== null) {
-        window.clearInterval(dotTimer);
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
       }
     };
   }, [reducedMotion]);
 
+  useEffect(() => {
+    if (isReady || reducedMotion) return;
+
+    const intervalId = window.setInterval(() => {
+      setDotCount((prev) => (prev === 3 ? 1 : ((prev + 1) as 1 | 2 | 3)));
+    }, DOT_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isReady, reducedMotion]);
+
+  const enterClass = reducedMotion ? '' : 'welcome-glass-enter';
+
   return (
-    <div className="welcome-sage-page">
-      <div className="welcome-sage-shell" data-welcome-ready={isReady ? 'true' : 'false'}>
-        {/* Lapisan 1: Latar fotografi bersih responsif (HP & desktop) */}
-        <picture className="welcome-bg-picture welcome-anim-bg" aria-hidden="true">
+    <div className="welcome-glass-page">
+      <main className="welcome-glass-shell" aria-label="Sambutan Toko SD IST Imam Syafi'i">
+        <picture className="welcome-glass-bg" aria-hidden="true">
           <source media="(min-width: 768px)" srcSet={desktopBgUrl} />
           <img
+            className="welcome-glass-bg-img"
             src={mobileBgUrl}
             alt=""
-            className="welcome-bg-img"
             decoding="async"
+            fetchPriority="high"
           />
         </picture>
 
-        {/* Lapisan 2: Motif lengkung Islami transparan */}
-        <svg
-          className="welcome-arch-svg welcome-anim-bg"
-          viewBox="0 0 390 844"
-          preserveAspectRatio="xMidYMin slice"
-          aria-hidden="true"
-        >
-          <path
-            d="M 195 36 C 170 76, 128 84, 120 118 C 72 130, 56 172, 56 214 C 24 236, 14 274, 14 328 L 14 844 L 376 844 L 376 328 C 376 274, 366 236, 334 214 C 334 172, 318 130, 270 118 C 262 84, 220 76, 195 36 Z"
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.22)"
-            strokeWidth="12"
-            strokeLinejoin="round"
-          />
-        </svg>
-
-        {/* Gradasi lembut bagian atas & bawah agar teks & indikator selalu terbaca */}
-        <div className="welcome-sage-scrim" aria-hidden="true" />
-
-        {/* Lapisan 3: Logo, teks kecil, kaligrafi Arab, dan nama sekolah besar */}
-        <div className="welcome-sage-header">
-          <div className="welcome-sage-brand welcome-anim-logo">
-            <img
-              src={logoUrl}
-              alt="Logo SD IST Imam Syafi'i"
-              className="welcome-sage-logo"
-              data-testid="welcome-logo"
-            />
-            <div className="welcome-sage-logo-caption">
-              <div>SD IST Imam Syafi&apos;i</div>
-              <div>Tulungagung</div>
+        <header className="welcome-glass-header">
+          <div
+            className={`welcome-glass-brand ${enterClass}`}
+            style={{ '--delay': '50ms' } as CSSProperties}
+          >
+            <div className="welcome-glass-logo-wrap">
+              <img
+                className="welcome-glass-logo"
+                src={logoUrl}
+                alt="Logo SD IST Imam Syafi'i"
+                onError={() => setUseFallbackLogo(true)}
+              />
             </div>
+            <p className="welcome-glass-caption font-segoe-bold">
+              SD IST Imam Syafi&apos;i
+              <br />
+              Tulungagung
+            </p>
           </div>
 
-          <div
-            className="welcome-sage-arabic welcome-anim-arabic"
-            dir="rtl"
+          <p
+            className={`welcome-glass-arabic font-farsi-bold ${enterClass}`}
+            style={{ '--delay': '120ms' } as CSSProperties}
             lang="ar"
-            data-testid="welcome-arabic"
+            dir="rtl"
           >
             أَهْلًا وَسَهْلًا
-          </div>
+          </p>
 
-          <h1 className="welcome-sage-title welcome-anim-title" data-testid="welcome-title">
-            <span>SD IST Imam Syafi&apos;i</span>
-            <span>Tulungagung</span>
+          <h1
+            className={`welcome-glass-title font-aldhabi ${enterClass}`}
+            style={{ '--delay': '190ms' } as CSSProperties}
+          >
+            SD IST Imam Syafi&apos;i
+            <br />
+            Tulungagung
           </h1>
-        </div>
+        </header>
 
-        {/* Lapisan 4: Indikator loading 5 detik / Tombol Jelajahi toko */}
-        <div className="welcome-sage-footer">
+        <footer className="welcome-glass-footer">
           {!isReady ? (
-            <div className="welcome-loading-block" data-testid="welcome-loading-block">
-              <div
-                className="welcome-loading-label"
-                role="status"
-                aria-live="polite"
-                data-testid="welcome-loading"
-              >
+            <div
+              id="loading"
+              className="welcome-glass-loading-card"
+              role="status"
+              aria-live="polite"
+              aria-label="Sedang memuat"
+            >
+              <div className="welcome-glass-loading-label font-montserrat">
                 <span>Sedang memuat</span>
-                {!reducedMotion && (
-                  <span className="welcome-dots" aria-hidden="true">
-                    <span className={dotStep >= 1 ? 'is-on' : ''}>.</span>
-                    <span className={dotStep >= 2 ? 'is-on' : ''}>.</span>
-                    <span className={dotStep >= 3 ? 'is-on' : ''}>.</span>
-                  </span>
-                )}
+                <span className="welcome-glass-dots" aria-hidden="true">
+                  <span className={reducedMotion || dotCount >= 1 ? 'is-on' : ''}>.</span>
+                  <span className={reducedMotion || dotCount >= 2 ? 'is-on' : ''}>.</span>
+                  <span className={reducedMotion || dotCount >= 3 ? 'is-on' : ''}>.</span>
+                </span>
               </div>
-
-              <div
-                className="welcome-progress-track"
-                role="progressbar"
-                aria-label="Memuat toko sekolah"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                data-testid="welcome-progress"
-              >
-                <div className="welcome-progress-fill" />
+              <div className="welcome-glass-track" aria-hidden="true">
+                <div
+                  className="welcome-glass-fill"
+                  style={{ transform: `scaleX(${progress})` }}
+                />
               </div>
             </div>
           ) : (
-            <Link
-              to="/beranda"
-              className="welcome-cta-sage"
-              data-testid="welcome-explore-btn"
-            >
-              <span>Jelajahi toko</span>
-              <span aria-hidden="true">→</span>
-            </Link>
+            <div className="welcome-glass-actions">
+              <Link
+                to="/beranda"
+                className="welcome-glass-btn welcome-glass-btn-customer font-montserrat"
+                data-testid="welcome-explore-btn"
+              >
+                Masuk sebagai pelanggan
+              </Link>
+              <Link
+                to="/admin"
+                className="welcome-glass-btn welcome-glass-btn-admin font-montserrat"
+                data-testid="welcome-admin-btn"
+              >
+                Masuk sebagai admin
+              </Link>
+            </div>
           )}
-        </div>
-      </div>
+        </footer>
+      </main>
     </div>
   );
 }

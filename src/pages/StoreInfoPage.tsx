@@ -2,36 +2,13 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 
-const ORDER_STEPS = [
-  {
-    number: '01',
-    title: 'Pilih barang',
-    description: 'Cek stok dan ukuran di katalog.',
-  },
-  {
-    number: '02',
-    title: 'Kirim pesanan',
-    description: 'Kirim isi keranjang melalui WhatsApp.',
-  },
-  {
-    number: '03',
-    title: 'Bayar setelah dikonfirmasi',
-    description: 'Transfer atau tunai saat mengambil.',
-  },
-  {
-    number: '04',
-    title: 'Ambil di sekolah',
-    description: 'Sepakati waktu dengan guru melalui WA.',
-  },
-] as const;
-
 export function StoreInfoPage() {
   const { settings, isDemo } = useStore();
 
   return (
     <div className="info-v8">
       <div className="catalog-header-row">
-        <h1 className="info-title">Info toko</h1>
+        <h1 className="info-title font-montserrat">Akses admin</h1>
         {isDemo && (
           <span className="catalog-demo-pill" title="Data contoh lokal — belum terhubung Firebase">
             Mode Demo
@@ -39,20 +16,32 @@ export function StoreInfoPage() {
         )}
       </div>
 
-      <section className="info-steps-list" aria-label="Cara memesan">
-        {ORDER_STEPS.map((step) => (
-          <div key={step.number} className="info-step-card">
-            <div className="info-step-heading">
-              <span className="info-step-num">{step.number}</span>
-              <strong className="info-step-title">{step.title}</strong>
-            </div>
-            <p className="info-step-desc">{step.description}</p>
-          </div>
-        ))}
+      <section className="admin-access-card" aria-labelledby="admin-access-heading">
+        <h2 id="admin-access-heading" className="admin-access-card-title font-montserrat">
+          Pengelola toko sekolah
+        </h2>
+        <p className="admin-access-card-desc">
+          Masuk dengan akun guru untuk mengelola produk, pesanan, dan laporan toko.
+        </p>
       </section>
 
+      <div className="info-cta-group">
+        <Link
+          to="/admin/login"
+          className="info-cta-primary"
+          data-testid="info-teacher-login-btn"
+        >
+          <span>Masuk sebagai admin</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+        <Link to="/katalog" className="info-cta-teacher">
+          <span>Kembali ke katalog</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+
       <section className="info-detail-card" aria-label="Kontak dan metode pembayaran">
-        <h2 className="info-detail-heading">{settings.storeName}</h2>
+        <h2 className="info-detail-heading font-montserrat">{settings.storeName}</h2>
         <div className="info-detail-row">
           <span className="info-detail-label">Alamat pengambilan</span>
           <span>{settings.address}</span>
@@ -73,7 +62,7 @@ export function StoreInfoPage() {
             {settings.qrisEnabled ? (
               <li>QRIS Sekolah (Aktif)</li>
             ) : (
-              <li className="muted">QRIS belum diaktifkan</li>
+              <li className="info-muted">QRIS belum diaktifkan</li>
             )}
           </ul>
         </div>
@@ -86,26 +75,11 @@ export function StoreInfoPage() {
                 crop: 'limit',
               })}
               alt={settings.qrisImage.alt || "QRIS Toko SD IST Imam Syafi'i"}
-              style={{ borderRadius: 12, border: '1px solid var(--border)' }}
+              style={{ borderRadius: 12, border: '1px solid rgba(244, 226, 200, 0.32)' }}
             />
           </div>
         )}
       </section>
-
-      <div className="info-cta-group">
-        <Link to="/katalog" className="info-cta-primary">
-          <span>Lihat katalog</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-        <Link
-          to="/admin/login"
-          className="info-cta-teacher"
-          data-testid="info-teacher-login-btn"
-        >
-          <span>Masuk sebagai guru</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
     </div>
   );
 }

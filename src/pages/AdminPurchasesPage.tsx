@@ -185,7 +185,7 @@ export function AdminPurchasesPage() {
           )}
 
           <div className="po-header-banner">
-            <div className="admin-kicker" style={{ color: '#9cd7c2' }}>
+            <div className="admin-kicker">
               {activePo.reference} / {activePo.supplier}
             </div>
             <div className="po-progress-title" data-testid="po-progress-text">
@@ -302,7 +302,7 @@ export function AdminPurchasesPage() {
       )}
 
       <form onSubmit={handleCreatePo} className="admin-v8-card" style={{ display: 'grid', gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+        <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
           Buat Pesanan Pembelian Baru (PO)
         </h2>
         <div className="admin-form-grid">
@@ -418,7 +418,7 @@ export function AdminPurchasesPage() {
       </form>
 
       <section className="admin-v8-card">
-        <h2 style={{ marginTop: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+        <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>
           Riwayat Penerimaan ({receipts.length})
         </h2>
         {receipts.length === 0 ? (

@@ -88,7 +88,7 @@ export function AdminLayout() {
     <div className="admin-shell-v8">
       <aside className="admin-sidebar-v8">
         <div className="admin-sidebar-brand">
-          <div className="admin-kicker" style={{ color: '#9cd7c2' }}>
+          <div className="admin-kicker">
             RUANG ADMIN
           </div>
           <div style={{ fontWeight: 700, fontSize: '1.08rem' }}>Toko SD IST</div>

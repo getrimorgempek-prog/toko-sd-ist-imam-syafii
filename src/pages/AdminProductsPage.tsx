@@ -418,7 +418,7 @@ export function AdminProductsPage() {
       {activeTab === 'detail' && (
         <div style={{ display: 'grid', gap: 14 }}>
           <form onSubmit={handleSaveProductForm} className="admin-v8-card">
-            <h2 style={{ marginTop: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+            <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>
               Detail Produk &amp; Klasifikasi
             </h2>
             <div className="field">
@@ -452,7 +452,7 @@ export function AdminProductsPage() {
                       background: 'none',
                       border: 'none',
                       padding: 0,
-                      color: '#00664e',
+                      color: '#f2d2ac',
                       fontWeight: 600,
                       fontSize: '0.8rem',
                       cursor: 'pointer',
@@ -610,7 +610,7 @@ export function AdminProductsPage() {
           </form>
 
           <section className="admin-v8-card">
-            <h2 style={{ marginTop: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+            <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>
               Stok per varian
             </h2>
             <div style={{ display: 'grid', gap: 8 }}>
@@ -643,7 +643,7 @@ export function AdminProductsPage() {
           </section>
 
           <form onSubmit={handleAdjustStock} className="admin-v8-card">
-            <h2 style={{ marginTop: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+            <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>
               Koreksi Stok Beralasan
             </h2>
             <div className="admin-form-grid">
@@ -718,7 +718,7 @@ export function AdminProductsPage() {
         <div style={{ display: 'grid', gap: 14 }}>
           {isDemo && (
             <section className="admin-v8-card" style={{ display: 'grid', gap: 10 }}>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--navy)' }}>
+              <h2 style={{ margin: 0, fontSize: '1.05rem' }}>
                 Simulasi Ganti Foto (Mode Demo Lokal)
               </h2>
               <p className="muted" style={{ margin: 0 }}>
@@ -773,7 +773,7 @@ export function AdminProductsPage() {
           </div>
 
           <div className="admin-v8-card">
-            <h2 style={{ marginTop: 0, fontSize: '1.1rem', color: 'var(--navy)' }}>
+            <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>
               Galeri Produk ({selectedProduct.images.length})
             </h2>
             {selectedProduct.images.length === 0 ? (

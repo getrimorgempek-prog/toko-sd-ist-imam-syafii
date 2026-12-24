@@ -13,10 +13,12 @@ declare module 'lucide-react' {
   export const ArrowDown: LucideIcon;
   export const ArrowDownLeft: LucideIcon;
   export const ArrowLeft: LucideIcon;
+  export const ArrowRight: LucideIcon;
   export const ArrowUp: LucideIcon;
   export const ArrowUpRight: LucideIcon;
   export const Banknote: LucideIcon;
   export const BarChart3: LucideIcon;
+  export const Bell: LucideIcon;
   export const Database: LucideIcon;
   export const Download: LucideIcon;
   export const Eye: LucideIcon;
@@ -26,9 +28,13 @@ declare module 'lucide-react' {
   export const Home: LucideIcon;
   export const Info: LucideIcon;
   export const LayoutGrid: LucideIcon;
+  export const Lock: LucideIcon;
   export const LogOut: LucideIcon;
+  export const Menu: LucideIcon;
   export const MessageCircle: LucideIcon;
+  export const Plus: LucideIcon;
   export const RefreshCw: LucideIcon;
+  export const Ruler: LucideIcon;
   export const Search: LucideIcon;
   export const Settings: LucideIcon;
   export const Shield: LucideIcon;
