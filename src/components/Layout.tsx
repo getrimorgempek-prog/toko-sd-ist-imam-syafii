@@ -1,15 +1,22 @@
-import { Home, LayoutGrid, Lock, ShoppingCart, Shield } from 'lucide-react';
+import { Home, LayoutGrid, Lock, ShoppingCart } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
 import { observeScrollReveal } from '../utils/motion';
+import { useNavIndicator } from '../utils/navIndicator';
 import { PageSlideTransition } from './PageSlideTransition';
 
 export function Layout() {
   const { settings, cart, isDemo } = useStore();
   const location = useLocation();
   const mainRef = useRef<HTMLElement | null>(null);
+  const desktopNavRef = useRef<HTMLElement | null>(null);
+  const bottomNavRef = useRef<HTMLElement | null>(null);
+  const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const indicatorKey = `${location.pathname}|${totalCartItems}`;
+  const desktopIndicator = useNavIndicator(desktopNavRef, indicatorKey);
+  const bottomIndicator = useNavIndicator(bottomNavRef, indicatorKey);
 
   useEffect(() => {
     return observeScrollReveal(mainRef.current);
@@ -27,7 +34,6 @@ export function Layout() {
     location.pathname === '/keranjang' ||
     location.pathname === '/info-toko' ||
     isDetailRoute;
-  const totalCartItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const base = import.meta.env.BASE_URL || '/';
 
   const shellClass = [
@@ -67,17 +73,29 @@ export function Layout() {
           <span>{settings.storeName}</span>
         </Link>
 
-        <nav className="desktop-nav" aria-label="Navigasi utama">
+        <nav
+          ref={desktopNavRef}
+          className={`desktop-nav ${desktopIndicator.ready ? 'has-sliding-indicator' : ''}`}
+          aria-label="Navigasi utama"
+        >
+          {desktopIndicator.ready && (
+            <span
+              className={`nav-pill-indicator ${desktopIndicator.animated ? 'is-animated' : ''}`}
+              data-testid="desktop-nav-indicator"
+              aria-hidden="true"
+              style={{
+                width: `${desktopIndicator.width}px`,
+                height: `${desktopIndicator.height}px`,
+                transform: `translate3d(${desktopIndicator.left}px, ${desktopIndicator.top}px, 0)`,
+              }}
+            />
+          )}
           <NavLink to="/beranda">Beranda</NavLink>
-          <NavLink to="/katalog">Produk</NavLink>
+          <NavLink to="/katalog">Katalog</NavLink>
           <NavLink to="/keranjang">
             Keranjang {totalCartItems > 0 && <span className="badge-count">{totalCartItems}</span>}
           </NavLink>
-          <NavLink to="/info-toko">Info</NavLink>
-          <NavLink to="/admin/login">
-            <Shield size={15} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-            Admin Guru
-          </NavLink>
+          <NavLink to="/info-toko">Admin</NavLink>
         </nav>
       </header>
 
@@ -87,7 +105,21 @@ export function Layout() {
         </PageSlideTransition>
       </main>
 
-      <nav className="bottom-nav" aria-label="Navigasi bawah">
+      <nav
+        ref={bottomNavRef}
+        className={`bottom-nav ${bottomIndicator.ready ? 'has-sliding-indicator' : ''}`}
+        aria-label="Navigasi bawah"
+      >
+        {bottomIndicator.ready && (
+          <span
+            className={`bottom-nav-indicator ${bottomIndicator.animated ? 'is-animated' : ''}`}
+            data-testid="store-bottom-nav-indicator"
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${Math.round(bottomIndicator.left + bottomIndicator.width / 2 - 21)}px, 0, 0)`,
+            }}
+          />
+        )}
         <NavLink to="/beranda">
           <Home size={20} strokeWidth={2.1} />
           <span>Beranda</span>

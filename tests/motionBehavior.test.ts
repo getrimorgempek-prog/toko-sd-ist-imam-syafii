@@ -274,4 +274,40 @@ describe('Penyempurnaan Motion — Easing, Stagger, Origin, Durasi & Reduced Mot
     expect(css).toContain('.admin-morph-pill');
     expect(css).toContain('150ms');
   });
+
+  it('mendukung indikator navigasi geser mengikuti ikon aktif dan progress auto-slider', () => {
+    const css = fs.readFileSync(
+      path.resolve(__dirname, '../src/styles/global.css'),
+      'utf8',
+    );
+    const layoutSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/components/Layout.tsx'),
+      'utf8',
+    );
+    const adminLayoutSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/components/AdminLayout.tsx'),
+      'utf8',
+    );
+    const homeSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/pages/HomePage.tsx'),
+      'utf8',
+    );
+
+    expect(css).toContain('.bottom-nav-indicator');
+    expect(css).toContain('.nav-pill-indicator');
+    expect(css).toContain('.admin-bottom-nav-indicator');
+    expect(css).toContain('.admin-sidebar-indicator');
+    expect(css).toContain('activity-dot-progress');
+
+    expect(layoutSrc).toContain('useNavIndicator');
+    expect(layoutSrc).toContain('store-bottom-nav-indicator');
+    expect(layoutSrc).toContain('desktop-nav-indicator');
+
+    expect(adminLayoutSrc).toContain('useNavIndicator');
+    expect(adminLayoutSrc).toContain('admin-bottom-nav-indicator');
+    expect(adminLayoutSrc).toContain('admin-sidebar-indicator');
+
+    expect(homeSrc).toContain('4200');
+    expect(homeSrc).toContain('4800');
+  });
 });

@@ -1,9 +1,30 @@
-import { ArrowRight, Banknote, MessageCircle, ShoppingCart } from 'lucide-react';
-import { useState, type MouseEvent } from 'react';
+import {
+  ArrowRight,
+  Banknote,
+  ChevronLeft,
+  ChevronRight,
+  MessageCircle,
+  ShoppingCart,
+} from 'lucide-react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../contexts/StoreContext';
+import { DEFAULT_ACTIVITY_BANNERS, isActivityBanner } from '../data/demoData';
 import { buildOptimizedCloudinaryUrl } from '../services/cloudinaryService';
-import { centerOf, getStaggerStyle, rectOf, shouldStagger } from '../utils/motion';
+import {
+  centerOf,
+  getStaggerStyle,
+  prefersReducedMotion,
+  rectOf,
+  shouldStagger,
+} from '../utils/motion';
 
 function formatRupiah(amount: number): string {
   return new Intl.NumberFormat('id-ID', {
@@ -27,11 +48,142 @@ export function HomePage() {
   const { banners, products, settings, isDemo } = useStore();
   const navigate = useNavigate();
   const [useFallbackLogo, setUseFallbackLogo] = useState(false);
+  const [activityIndex, setActivityIndex] = useState(0);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isFeaturedPaused, setIsFeaturedPaused] = useState(false);
+  const featuredGridRef = useRef<HTMLDivElement | null>(null);
+  const dragStartXRef = useRef<number | null>(null);
+  const dragPointerIdRef = useRef<number | null>(null);
 
   const base = import.meta.env.BASE_URL || '/';
   const heroFallbackUrl = `${base}assets/welcome/v9-beranda-hero.jpg`;
+  const activityFallbackUrl = `${base}assets/welcome/v9-beranda-kegiatan.jpg`;
   const logoFallbackUrl = `${base}assets/welcome/logo-welcome-circle.png`;
-  const activityImageUrl = `${base}assets/welcome/v9-beranda-kegiatan.jpg`;
+
+  const heroBanners = useMemo(() => banners.filter((b) => !isActivityBanner(b)), [banners]);
+  const storedActivityBanners = useMemo(
+    () => banners.filter((b) => isActivityBanner(b)).sort((a, b) => a.order - b.order),
+    [banners],
+  );
+  const activitySlides = useMemo(() => {
+    const source =
+      storedActivityBanners.length > 0
+        ? storedActivityBanners.filter((b) => b.active)
+        : DEFAULT_ACTIVITY_BANNERS;
+    return source.map((slide, idx) => ({
+      id: slide.id,
+      imageUrl: slide.image?.url
+        ? resolveAssetUrl(slide.image.url, base, { width: 1280, crop: 'limit' })
+        : idx % 2 === 1
+          ? heroFallbackUrl
+          : activityFallbackUrl,
+      alt: slide.image?.alt || slide.title || "Foto kegiatan SD IST Imam Syafi'i",
+      title: slide.title,
+      description: slide.description,
+    }));
+  }, [storedActivityBanners, base, heroFallbackUrl, activityFallbackUrl]);
+
+  useEffect(() => {
+    if (activityIndex >= activitySlides.length && activitySlides.length > 0) {
+      setActivityIndex(0);
+    }
+  }, [activityIndex, activitySlides.length]);
+
+  useEffect(() => {
+    if (
+      activitySlides.length <= 1 ||
+      isPaused ||
+      isDragging ||
+      prefersReducedMotion()
+    ) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setActivityIndex((prev) => (prev + 1) % activitySlides.length);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [activitySlides.length, isPaused, isDragging]);
+
+  useEffect(() => {
+    if (isFeaturedPaused || prefersReducedMotion()) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      const grid = featuredGridRef.current;
+      if (!grid || grid.scrollWidth <= grid.clientWidth + 8) return;
+      const firstCard = grid.querySelector('.home-product-card') as HTMLElement | null;
+      const step = firstCard ? firstCard.getBoundingClientRect().width + 20 : Math.max(280, grid.clientWidth * 0.6);
+      if (grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 8) {
+        grid.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        grid.scrollBy({ left: step, behavior: 'smooth' });
+      }
+    }, 4800);
+    return () => window.clearInterval(timer);
+  }, [isFeaturedPaused]);
+
+  function goToPrevActivity() {
+    if (activitySlides.length <= 1) return;
+    setActivityIndex((prev) => (prev - 1 + activitySlides.length) % activitySlides.length);
+  }
+
+  function goToNextActivity() {
+    if (activitySlides.length <= 1) return;
+    setActivityIndex((prev) => (prev + 1) % activitySlides.length);
+  }
+
+  function handleActivityPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (activitySlides.length <= 1) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest('button')) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragStartXRef.current = event.clientX;
+    dragPointerIdRef.current = event.pointerId;
+    setIsDragging(true);
+    setDragOffsetPx(0);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore if pointer capture is unsupported
+    }
+  }
+
+  function handleActivityPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (dragStartXRef.current === null || dragPointerIdRef.current !== event.pointerId) return;
+    const delta = event.clientX - dragStartXRef.current;
+    setDragOffsetPx(delta);
+  }
+
+  function finishActivityDrag(event: ReactPointerEvent<HTMLElement>) {
+    if (dragStartXRef.current === null || dragPointerIdRef.current !== event.pointerId) return;
+    const delta = event.clientX - dragStartXRef.current;
+    dragStartXRef.current = null;
+    dragPointerIdRef.current = null;
+    setIsDragging(false);
+    setDragOffsetPx(0);
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+    if (Math.abs(delta) >= 40) {
+      if (delta < 0) goToNextActivity();
+      else goToPrevActivity();
+    }
+  }
+
+  function handleFeaturedNext() {
+    const grid = featuredGridRef.current;
+    if (grid && grid.scrollWidth > grid.clientWidth + 8) {
+      grid.scrollBy({ left: Math.max(320, grid.clientWidth * 0.75), behavior: 'smooth' });
+      return;
+    }
+    navigate('/katalog');
+  }
 
   function handleOpenProduct(event: MouseEvent<HTMLAnchorElement>, productId: string) {
     if (
@@ -55,7 +207,7 @@ export function HomePage() {
     });
   }
 
-  const activeBanner = banners.find((b) => b.active) || banners[0];
+  const activeBanner = heroBanners.find((b) => b.active) || heroBanners[0];
   const featuredProducts = products.filter((p) => p.active && p.featured);
 
   const heroImageUrl = activeBanner?.image?.url
@@ -162,7 +314,16 @@ export function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="home-product-grid">
+          <div
+            className="home-featured-carousel-wrap"
+            onMouseEnter={() => setIsFeaturedPaused(true)}
+            onMouseLeave={() => setIsFeaturedPaused(false)}
+            onPointerDown={() => setIsFeaturedPaused(true)}
+            onPointerUp={() => setIsFeaturedPaused(false)}
+            onFocus={() => setIsFeaturedPaused(true)}
+            onBlur={() => setIsFeaturedPaused(false)}
+          >
+            <div className="home-product-grid" ref={featuredGridRef}>
             {featuredProducts.map((product, index) => {
               const primaryImage =
                 product.images.find((img) => img.isPrimary) || product.images[0] || null;
@@ -219,36 +380,113 @@ export function HomePage() {
                 </Link>
               );
             })}
+            </div>
+            <button
+              type="button"
+              className="home-carousel-next"
+              aria-label="Lihat produk pilihan berikutnya"
+              onClick={handleFeaturedNext}
+            >
+              <ChevronRight className="slider-nav-icon" strokeWidth={2.3} aria-hidden="true" />
+            </button>
           </div>
         )}
       </section>
 
-      <section className="home-activity-section" aria-labelledby="foto-kegiatan-heading">
-        <h2 id="foto-kegiatan-heading" className="home-section-title font-montserrat">
-          Foto Kegiatan
-        </h2>
-        <article className="home-activity-card">
-          <img
-            src={activityImageUrl}
-            alt="Upacara bendera SD IST Imam Syafi'i"
-            className="home-activity-img"
-            loading="lazy"
-          />
-          <div className="home-activity-scrim" aria-hidden="true" />
-          <div className="home-activity-copy">
-            <h3 className="home-activity-title font-montserrat">Upacara bendera</h3>
-            <p className="home-activity-desc font-montserrat">
-              Setiap Senin sebelum pelajaran dimulai.
-            </p>
-          </div>
-          <div className="home-activity-dots" aria-hidden="true">
-            <span className="home-activity-dot is-active" />
-            <span className="home-activity-dot" />
-            <span className="home-activity-dot" />
-            <span className="home-activity-dot" />
-          </div>
-        </article>
-      </section>
+      {activitySlides.length > 0 && (
+        <section className="home-activity-section" aria-labelledby="foto-kegiatan-heading">
+          <h2 id="foto-kegiatan-heading" className="home-section-title font-montserrat">
+            Foto Kegiatan
+          </h2>
+          <article
+            className="home-activity-card"
+            data-testid="home-activity-slider"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onFocus={() => setIsPaused(true)}
+            onBlur={() => setIsPaused(false)}
+            onPointerDown={handleActivityPointerDown}
+            onPointerMove={handleActivityPointerMove}
+            onPointerUp={finishActivityDrag}
+            onPointerCancel={finishActivityDrag}
+          >
+            <div
+              className={`home-activity-track ${isDragging ? '' : 'is-animating'}`}
+              style={{
+                transform: `translate3d(calc(-${activityIndex * 100}% + ${dragOffsetPx}px), 0, 0)`,
+              }}
+            >
+              {activitySlides.map((slide, idx) => (
+                <div key={slide.id} className="home-activity-slide">
+                  <img
+                    src={slide.imageUrl}
+                    alt=""
+                    aria-hidden="true"
+                    className="home-activity-backdrop"
+                    draggable={false}
+                  />
+                  <img
+                    src={slide.imageUrl}
+                    alt={slide.alt}
+                    className="home-activity-img"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    draggable={false}
+                  />
+                  <div className="home-activity-scrim" aria-hidden="true" />
+                  <div className={`home-activity-copy ${idx === activityIndex ? 'is-active' : ''}`}>
+                    <h3 className="home-activity-title font-montserrat">{slide.title}</h3>
+                    {slide.description && (
+                      <p className="home-activity-desc font-montserrat">{slide.description}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {activitySlides.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="home-activity-nav home-activity-nav-prev"
+                  data-testid="activity-prev-btn"
+                  aria-label="Foto kegiatan sebelumnya"
+                  onClick={goToPrevActivity}
+                >
+                  <ChevronLeft className="slider-nav-icon" strokeWidth={2.3} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="home-activity-nav home-activity-nav-next"
+                  data-testid="activity-next-btn"
+                  aria-label="Foto kegiatan berikutnya"
+                  onClick={goToNextActivity}
+                >
+                  <ChevronRight className="slider-nav-icon" strokeWidth={2.3} aria-hidden="true" />
+                </button>
+                <div className="home-activity-dots" role="tablist" aria-label="Pilih foto kegiatan">
+                  {activitySlides.map((slide, idx) => (
+                    <button
+                      key={`${slide.id}-${idx === activityIndex ? 'on' : 'off'}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === activityIndex}
+                      aria-label={`Slide ${idx + 1}: ${slide.title}`}
+                      className={`home-activity-dot ${
+                        idx === activityIndex
+                          ? isPaused || isDragging
+                            ? 'is-active is-paused'
+                            : 'is-active is-auto-running'
+                          : ''
+                      }`}
+                      onClick={() => setActivityIndex(idx)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </article>
+        </section>
+      )}
     </div>
   );
 }

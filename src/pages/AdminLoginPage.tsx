@@ -58,6 +58,7 @@ export function AdminLoginPage() {
         <source media="(min-width: 768px)" srcSet={desktopBgUrl} />
         <img src={mobileBgUrl} alt="" decoding="async" />
       </picture>
+      <div className="login-v8-scrim" aria-hidden="true" />
 
       <div className="login-v8-shell">
         <div className="login-v8-logo-wrap">
@@ -153,7 +154,7 @@ export function AdminLoginPage() {
           </button>
 
           <Link to="/beranda" className="login-v8-btn-secondary">
-            <span>Kembali ke toko</span>
+            <span>← Kembali ke toko</span>
           </Link>
         </form>
 

@@ -98,6 +98,7 @@ export interface BannerItem {
   active: boolean;
   order: number;
   image?: CloudinaryMediaRef | null;
+  updatedAt?: string;
 }
 
 export interface BellNoticeItem {

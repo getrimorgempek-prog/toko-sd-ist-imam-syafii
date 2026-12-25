@@ -18,6 +18,7 @@ import {
   DEMO_STORE_SETTINGS,
 } from '../data/demoData';
 import {
+  deleteBannerFromFirestore,
   detachMediaAssetReferenceInFirestore,
   fetchAllMediaAssetsFromFirestore,
   removeMediaAssetDocFromFirestore,
@@ -190,6 +191,7 @@ export interface StoreContextValue {
   saveProductImages: (productId: string, images: CloudinaryMediaRef[]) => Promise<void>;
   saveCategory: (category: CategoryItem) => Promise<void>;
   saveBanner: (banner: BannerItem) => Promise<void>;
+  deleteBanner: (bannerId: string) => Promise<void>;
   saveSettings: (settings: StoreSettings) => Promise<void>;
   registerUploadedMedia: (
     media: CloudinaryMediaRef,
@@ -1141,9 +1143,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       async saveBanner(banner) {
         await saveBannerToFirestore(banner, firestoreDb);
-        setBanners((prev) =>
-          prev.map((b) => (b.id === banner.id ? banner : b)).sort((a, b) => a.order - b.order),
-        );
+        setBanners((prev) => {
+          const exists = prev.some((b) => b.id === banner.id);
+          const next = exists
+            ? prev.map((b) => (b.id === banner.id ? banner : b))
+            : [...prev, banner];
+          return next.sort((a, b) => a.order - b.order);
+        });
+      },
+
+      async deleteBanner(bannerId) {
+        await deleteBannerFromFirestore(bannerId, firestoreDb);
+        setBanners((prev) => prev.filter((b) => b.id !== bannerId));
       },
 
       async saveSettings(nextSettings) {

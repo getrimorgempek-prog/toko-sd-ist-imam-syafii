@@ -4603,6 +4603,13 @@ textarea {
   border-radius: 18px;
   color: #fffcf3;
   box-shadow: 0 12px 26px rgba(15, 23, 17, 0.22);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.admin-shell-v8 .admin-v8-card > *,
+.admin-shell-v8 .admin-subcard > * {
+  min-width: 0;
 }
 
 .admin-shell-v8 .admin-v8-card-head {
@@ -5183,5 +5190,1250 @@ textarea {
   .catalog-bell-panel,
   .catalog-quick-drawer {
     animation: none !important;
+  }
+}
+
+/* =====================================================================
+   Desktop & Tablet Full-Width Redesign
+   Mengikuti 02 / Beranda · Desktop, 07 / Login Admin · Desktop, dan
+   memperluas seluruh menu lainnya agar penuh di tablet & desktop.
+   ===================================================================== */
+
+/* Base defaults (mobile < 768px stays clean) */
+.home-carousel-next,
+.home-activity-nav,
+.catalog-desktop-bell-btn,
+.login-v8-scrim {
+  display: none;
+}
+
+.catalog-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.home-activity-dot {
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Ensure Demo banner is slim & legible above full-bleed desktop layouts */
+@media (min-width: 768px) {
+  .layout-shell {
+    width: 100%;
+    min-height: 100dvh;
+    background: linear-gradient(135.6deg, #263127 0%, #55694d 48%, #3b4b3b 76%, #222e27 100%);
+  }
+
+  .layout-home-bleed .demo-banner,
+  .layout-catalog-glass .demo-banner,
+  .layout-mobile-clean .demo-banner {
+    background: rgba(21, 35, 22, 0.92);
+    color: #f2d2ac;
+    border-bottom: 1px solid rgba(245, 229, 207, 0.22);
+    font-size: 12px;
+    padding: 6px 20px;
+  }
+
+  /* Full-width containers across ALL store routes */
+  .container,
+  .layout-catalog-glass .container,
+  .layout-detail-mobile .container {
+    max-width: none;
+    width: 100%;
+    padding: 28px clamp(24px, 5vw, 96px) 64px;
+    margin: 0;
+  }
+
+  /* Shared glass pill desktop/tablet header */
+  .site-header,
+  .layout-home-bleed .site-header,
+  .layout-catalog-glass .site-header,
+  .layout-mobile-clean .site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+    padding: 18px clamp(24px, 5.5vw, 80px);
+    background: rgba(26, 40, 27, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(245, 229, 207, 0.2);
+  }
+
+  /* Beranda: transparent header floating directly over hero banner */
+  .layout-home-bleed .container {
+    max-width: none;
+    width: 100%;
+    padding: 0 0 72px;
+  }
+
+  .layout-home-bleed .site-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    padding-top: 22px;
+    padding-bottom: 22px;
+    background: transparent;
+    border-bottom: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* When demo banner is present on Beranda, push floating header cleanly below it */
+  .layout-home-bleed .demo-banner + .site-header {
+    top: 32px;
+  }
+
+  .site-header .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    text-decoration: none;
+  }
+
+  .site-header .brand-logo {
+    width: clamp(52px, 5.2vw, 76px);
+    height: clamp(52px, 5.2vw, 76px);
+    border-radius: 50%;
+    background: #ffffff;
+    object-fit: cover;
+    box-shadow: 0 4px 16px rgba(10, 18, 11, 0.28);
+    flex-shrink: 0;
+  }
+
+  .site-header .brand-wrap span {
+    color: #f2d2ac;
+    font-family: 'Segoe UI', 'Montserrat', sans-serif;
+    font-size: clamp(15px, 1.35vw, 19px);
+    font-weight: 600;
+    line-height: 1.15;
+    max-width: 240px;
+    opacity: 0.94;
+    text-shadow: 0 1px 6px rgba(10, 18, 11, 0.38);
+  }
+
+  /* Floating Glass Pill Nav (Beranda · Katalog · Keranjang · Admin) */
+  .site-header .desktop-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(14px, 2.2vw, 32px);
+    padding: 8px clamp(18px, 2vw, 28px);
+    min-height: 52px;
+    border-radius: 40px;
+    background: rgba(38, 55, 39, 0.76);
+    border: 1px solid rgba(245, 229, 207, 0.38);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    box-shadow: 0 10px 26px rgba(10, 18, 11, 0.26);
+    flex-shrink: 0;
+  }
+
+  .site-header .desktop-nav a,
+  .layout-home-bleed .site-header .desktop-nav a,
+  .layout-catalog-glass .site-header .desktop-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    color: #fffcf3;
+    font-family: 'Segoe UI', 'Montserrat', sans-serif;
+    font-size: clamp(15px, 1.25vw, 18px);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 200ms var(--motion-ease), color 200ms var(--motion-ease);
+  }
+
+  .site-header .desktop-nav a:hover,
+  .site-header .desktop-nav a.active,
+  .layout-home-bleed .site-header .desktop-nav a:hover,
+  .layout-home-bleed .site-header .desktop-nav a.active,
+  .layout-catalog-glass .site-header .desktop-nav a:hover,
+  .layout-catalog-glass .site-header .desktop-nav a.active {
+    color: #f2d2ac;
+    background: rgba(245, 229, 207, 0.14);
+  }
+
+  .site-header .desktop-nav .badge-count {
+    background: #eecab0;
+    color: #263727;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  /* ================= 02 / Beranda · Desktop & Tablet ================= */
+  .home-v8 {
+    width: 100%;
+    background: linear-gradient(135.6deg, #263127 0%, #55694d 48%, #3b4b3b 76%, #222e27 100%);
+  }
+
+  .home-hero-brand {
+    display: none;
+  }
+
+  .home-hero-v8 {
+    width: 100%;
+    height: clamp(500px, 44.5vw, 640px);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .home-hero-v8-img {
+    object-position: center center;
+  }
+
+  .home-hero-v8-scrim {
+    background: linear-gradient(
+      67.02deg,
+      rgba(21, 35, 22, 0.86) 0%,
+      rgba(21, 35, 22, 0.69) 30%,
+      rgba(21, 35, 22, 0.14) 52%,
+      rgba(21, 35, 22, 0.03) 100%
+    );
+  }
+
+  .home-hero-copy {
+    left: clamp(32px, 6.8vw, 106px);
+    right: auto;
+    top: clamp(128px, 12vw, 168px);
+    max-width: min(560px, 60vw);
+  }
+
+  .home-hero-arabic {
+    font-size: clamp(56px, 6.8vw, 96px);
+    line-height: 1.32;
+    padding: 16px 6px 4px;
+    margin: -16px 0 0;
+    background: linear-gradient(236.64deg, #fff3e2 21%, #e6caa8 78%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 10px rgba(10, 18, 11, 0.68));
+  }
+
+  .home-hero-title,
+  .home-hero-subtitle {
+    font-size: clamp(34px, 3.8vw, 54px);
+    line-height: 1.08;
+    max-width: 480px;
+    color: #f4d4b6;
+    text-shadow: 0 2px 12px rgba(10, 18, 11, 0.78);
+  }
+
+  .home-hero-cta {
+    margin-top: clamp(20px, 2.2vw, 30px);
+    height: clamp(46px, 3.9vw, 56px);
+    padding: 0 clamp(22px, 2.2vw, 32px);
+    border-radius: 999px;
+    background: linear-gradient(125deg, #566047 50%, #e8ccba 100%);
+    border: 1px solid rgba(234, 232, 223, 0.78);
+    color: #fff4df;
+    font-size: clamp(15px, 1.35vw, 20px);
+    font-weight: 800;
+    gap: 10px;
+  }
+
+  .home-hero-cta svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* 3 Glass Info Cards overlapping hero bottom */
+  .home-info-cards {
+    margin: clamp(-76px, -6vw, -56px) clamp(24px, 6.5vw, 96px) 0;
+    gap: clamp(14px, 1.8vw, 24px);
+  }
+
+  .home-info-card {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: clamp(124px, 11vw, 158px);
+    padding: 20px 18px;
+    border-radius: 18px;
+    background: rgba(38, 55, 39, 0.72);
+    border: 1px solid rgba(245, 229, 207, 0.38);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    gap: 12px;
+  }
+
+  .home-info-icon {
+    width: clamp(36px, 3.6vw, 52px);
+    height: clamp(36px, 3.6vw, 52px);
+    color: #eecab0;
+  }
+
+  .home-info-text {
+    font-family: 'Montserrat', sans-serif;
+    font-size: clamp(16px, 1.5vw, 22px);
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  /* Pilihan Sekolah section */
+  .home-featured-section,
+  .home-activity-section {
+    padding: 0 clamp(24px, 6.5vw, 96px);
+    margin-top: clamp(34px, 3.6vw, 48px);
+  }
+
+  .home-section-header {
+    margin-bottom: 18px;
+  }
+
+  .home-section-title {
+    font-size: clamp(26px, 2.5vw, 36px);
+    font-weight: 600;
+    color: #fffcf3;
+  }
+
+  .home-section-link {
+    font-size: clamp(14px, 1.15vw, 16px);
+    color: #f2d2ac;
+    font-weight: 600;
+  }
+
+  .home-featured-carousel-wrap {
+    position: relative;
+  }
+
+  .home-product-grid {
+    display: grid;
+    grid-template-columns: unset;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 20px) / 2);
+    gap: 20px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .home-product-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .home-product-card {
+    scroll-snap-align: start;
+    border-radius: 18px;
+    background: rgba(38, 55, 39, 0.58);
+    border: 1px solid rgba(245, 229, 207, 0.38);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    overflow: hidden;
+  }
+
+  .home-product-thumb {
+    aspect-ratio: 5 / 4;
+    height: auto;
+  }
+
+  .home-product-body {
+    padding: 16px 20px 18px;
+    gap: 6px;
+  }
+
+  .home-product-name {
+    font-size: clamp(18px, 1.65vw, 24px);
+    font-weight: 700;
+    color: #fffcf3;
+  }
+
+  .home-product-sub {
+    font-size: clamp(14px, 1.2vw, 17px);
+    color: #e2e8dc;
+  }
+
+  .home-product-meta {
+    margin-top: 6px;
+  }
+
+  .home-product-price {
+    font-size: clamp(17px, 1.45vw, 21px);
+    font-weight: 800;
+    font-style: italic;
+    color: #f2d2ac;
+  }
+
+  .home-product-stock {
+    font-size: clamp(12.5px, 1vw, 14px);
+    color: #e2e8dc;
+  }
+
+  .home-carousel-next {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: -20px;
+    top: 44%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #263727;
+    border: 1px solid rgba(245, 229, 207, 0.4);
+    color: #ffffff;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(10, 18, 11, 0.35);
+    z-index: 4;
+  }
+
+  .home-carousel-next:hover {
+    background: #334a35;
+  }
+
+  /* Foto Kegiatan Carousel */
+  .home-activity-card {
+    height: clamp(270px, 24.5vw, 352px);
+    border-radius: 18px;
+    border: 1px solid rgba(245, 229, 207, 0.32);
+    overflow: hidden;
+  }
+
+  .home-activity-scrim {
+    background: linear-gradient(
+      85.14deg,
+      rgba(16, 30, 25, 0.9) 0%,
+      rgba(16, 30, 25, 0.73) 52%,
+      rgba(16, 30, 25, 0.12) 85%,
+      rgba(16, 30, 25, 0) 100%
+    );
+  }
+
+  .home-activity-copy {
+    left: clamp(28px, 3vw, 48px);
+    bottom: clamp(28px, 3vw, 44px);
+    max-width: 560px;
+  }
+
+  .home-activity-title {
+    font-size: clamp(24px, 2.3vw, 32px);
+    font-weight: 700;
+  }
+
+  .home-activity-desc {
+    font-size: clamp(16px, 1.55vw, 22px);
+    line-height: 1.35;
+    max-width: 550px;
+  }
+
+  .home-activity-nav {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #263727;
+    border: 1px solid rgba(245, 229, 207, 0.4);
+    color: #ffffff;
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 4;
+    box-shadow: 0 8px 20px rgba(10, 18, 11, 0.32);
+  }
+
+  .home-activity-nav:hover {
+    background: #334a35;
+  }
+
+  .home-activity-nav-prev {
+    left: 16px;
+  }
+
+  .home-activity-nav-next {
+    right: 16px;
+  }
+
+  /* ================= 07 / Login Admin · Desktop & Tablet ================= */
+  .login-v8-page {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 36px clamp(32px, 8vw, 120px);
+    min-height: 100dvh;
+  }
+
+  .login-v8-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(
+      119.36deg,
+      rgba(23, 40, 24, 0.79) 0%,
+      rgba(38, 55, 39, 0.14) 100%
+    );
+    pointer-events: none;
+  }
+
+  .login-v8-shell {
+    width: min(480px, 100%);
+    min-height: 550px;
+    border-radius: 28px;
+    padding: 28px clamp(28px, 3vw, 44px) 32px;
+    background: rgba(38, 55, 39, 0.82);
+    border: 1px solid rgba(245, 229, 207, 0.38);
+    backdrop-filter: blur(9px);
+    -webkit-backdrop-filter: blur(9px);
+    gap: 4px;
+  }
+
+  .login-v8-logo-wrap {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 10px;
+  }
+
+  .login-v8-heading {
+    font-size: 34px;
+    font-weight: 600;
+    color: #fffcf3;
+  }
+
+  .login-v8-welcome {
+    margin: 6px 0 18px;
+  }
+
+  .login-v8-welcome-sub {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f3f3e9;
+  }
+
+  .login-v8-field label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #f3f3e9;
+  }
+
+  .login-v8-input {
+    height: 55px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.76);
+    border: 1px solid rgba(104, 119, 98, 0.47);
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #263727;
+  }
+
+  .login-v8-input::placeholder {
+    color: #53634f;
+  }
+
+  .login-v8-input:focus {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: #f2d2ac;
+  }
+
+  .login-v8-toggle-btn {
+    color: #263727;
+  }
+
+  .login-v8-btn-primary {
+    height: 56px;
+    border-radius: 14px;
+    background: #f2d2ac;
+    color: #263727;
+    font-size: 18px;
+    font-weight: 600;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .login-v8-btn-secondary {
+    height: auto;
+    padding: 6px 0;
+    border: none;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: #f2d2ac;
+    font-size: 16px;
+    font-weight: 600;
+    justify-content: flex-start;
+  }
+
+  /* ================= Full-Width Katalog / Produk ================= */
+  .catalog-glass-topbar {
+    display: none;
+  }
+
+  .catalog-desktop-bell-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(38, 55, 39, 0.72);
+    border: 1px solid rgba(245, 229, 207, 0.36);
+    color: #f2d2ac;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .catalog-desktop-bell-btn:hover {
+    background: rgba(51, 74, 53, 0.84);
+  }
+
+  .catalog-v8 {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+  }
+
+  .category-card-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2.2vw, 28px);
+  }
+
+  .category-hero-card {
+    height: clamp(200px, 19vw, 270px);
+    border-radius: 20px;
+  }
+
+  .catalog-product-grid,
+  .v7-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 1.8vw, 24px);
+  }
+
+  /* ================= Full-Width Detail Produk ================= */
+  .detail-v6 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: clamp(24px, 3vw, 40px);
+    align-items: start;
+    width: 100%;
+  }
+
+  .detail-hero {
+    max-height: 620px;
+    border-radius: 22px;
+  }
+
+  /* ================= Full-Width Keranjang & Info/Akses Admin ================= */
+  .cart-v8,
+  .info-v8 {
+    max-width: none;
+    width: 100%;
+    padding: 0;
+  }
+
+  .info-v8-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: clamp(20px, 2.5vw, 32px);
+    align-items: start;
+  }
+
+  .info-access-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .info-cta-group {
+    grid-template-columns: 1fr;
+  }
+
+  /* ================= Full-Width Admin Dashboard ================= */
+  .admin-main-v8 {
+    max-width: none;
+    width: 100%;
+    padding: 28px clamp(24px, 3.5vw, 48px) 108px;
+  }
+}
+
+@media (min-width: 900px) {
+  .admin-shell-v8 .admin-sidebar-v8 {
+    width: 260px;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+
+  .admin-main-v8 {
+    padding: 28px clamp(24px, 3.5vw, 48px) 56px;
+  }
+}
+
+@media (min-width: 960px) {
+  .home-product-grid {
+    grid-auto-columns: calc((100% - 48px) / 3);
+    gap: 24px;
+  }
+
+  .cart-v8-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+    gap: clamp(24px, 3vw, 36px);
+    align-items: start;
+  }
+
+  .cart-checkout-col {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .cart-checkout-col .cart-summary-card,
+  .cart-checkout-col .cart-note-text {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .catalog-product-grid,
+  .v7-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .admin-v8-list-cards {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .catalog-product-grid,
+  .v7-product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+/* =====================================================================
+   Modern Foto Kegiatan Slider (Mobile, Tablet, Desktop — Landscape Safe)
+   ===================================================================== */
+.home-activity-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  min-height: 196px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1d2b1f;
+  border: 1px solid rgba(245, 229, 207, 0.34);
+  box-shadow: 0 12px 28px rgba(10, 18, 11, 0.32);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.home-activity-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+.home-activity-track.is-animating {
+  transition: transform 460ms var(--motion-ease);
+}
+
+.home-activity-slide {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #18251a;
+}
+
+.home-activity-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.5);
+  transform: scale(1.1);
+  pointer-events: none;
+}
+
+.home-activity-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
+
+.home-activity-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 24, 16, 0.04) 0%,
+    rgba(14, 24, 16, 0.14) 46%,
+    rgba(14, 24, 16, 0.88) 100%
+  );
+  pointer-events: none;
+}
+
+.home-activity-copy {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 28px;
+  z-index: 3;
+  max-width: min(560px, calc(100% - 32px));
+  opacity: 0.72;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 360ms var(--motion-ease) 100ms,
+    transform 360ms var(--motion-ease) 100ms;
+}
+
+.home-activity-copy.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.home-activity-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fffcf3;
+  text-shadow: 0 2px 8px rgba(10, 18, 11, 0.65);
+}
+
+.home-activity-desc {
+  margin: 3px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #eef2e8;
+  text-shadow: 0 1px 6px rgba(10, 18, 11, 0.65);
+}
+
+/* Mobile-visible slider arrows (clean top-side positioning so text stays clear) */
+.home-activity-nav {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 40%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(24, 37, 26, 0.66);
+  border: 1px solid rgba(245, 229, 207, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fffcf3;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 4;
+  box-shadow: 0 6px 16px rgba(10, 18, 11, 0.3);
+}
+
+.home-activity-nav-prev {
+  left: 10px;
+}
+
+.home-activity-nav-next {
+  right: 10px;
+}
+
+.home-activity-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-activity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 252, 243, 0.45);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition:
+    width 280ms var(--motion-ease),
+    background-color 280ms var(--motion-ease);
+}
+
+.home-activity-dot.is-active {
+  width: 22px;
+  background: #eecab0;
+}
+
+@media (min-width: 768px) {
+  .home-activity-card {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: 520px;
+    border-radius: 20px;
+  }
+
+  .home-activity-copy {
+    left: clamp(28px, 3vw, 48px);
+    bottom: clamp(32px, 3.2vw, 46px);
+    max-width: 620px;
+  }
+
+  .home-activity-title {
+    font-size: clamp(24px, 2.2vw, 32px);
+  }
+
+  .home-activity-desc {
+    font-size: clamp(15px, 1.35vw, 20px);
+    margin-top: 6px;
+  }
+
+  .home-activity-nav {
+    top: 50%;
+    width: 48px;
+    height: 48px;
+    font-size: 32px;
+  }
+
+  .home-activity-nav-prev {
+    left: 16px;
+  }
+
+  .home-activity-nav-next {
+    right: 16px;
+  }
+
+  .home-activity-dots {
+    bottom: 16px;
+    gap: 8px;
+  }
+
+  .home-activity-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .home-activity-dot.is-active {
+    width: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-activity-track,
+  .home-activity-copy,
+  .home-activity-dot {
+    transition: none !important;
+  }
+}
+
+/* =====================================================================
+   Sliding Nav Indicators, Active Icon Motion & Auto-Slider Progress Bar
+   ===================================================================== */
+.bottom-nav.has-sliding-indicator a.active::after,
+.admin-bottom-nav.has-sliding-indicator a.active::after {
+  display: none;
+}
+
+.bottom-nav-indicator,
+.admin-bottom-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: #f2d2ac;
+  box-shadow: 0 2px 10px rgba(242, 210, 172, 0.55);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bottom-nav-indicator {
+  width: 42px;
+}
+
+.admin-bottom-nav-indicator {
+  width: 30px;
+}
+
+.bottom-nav-indicator.is-animated,
+.admin-bottom-nav-indicator.is-animated {
+  transition: transform 340ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Smooth animated icon lift & scale when switching menu tabs */
+.bottom-nav a svg,
+.admin-bottom-nav a svg,
+.admin-sidebar-nav a svg {
+  transition:
+    transform 300ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    color 200ms var(--motion-ease);
+}
+
+.bottom-nav a.active svg,
+.admin-bottom-nav a.active svg {
+  transform: translate3d(0, -2px, 0) scale(1.1);
+}
+
+.admin-sidebar-nav a.active svg {
+  transform: translate3d(2px, 0, 0) scale(1.08);
+}
+
+/* Desktop Glass Pill Nav Sliding Background */
+.site-header .desktop-nav {
+  position: relative;
+}
+
+.site-header .desktop-nav a {
+  position: relative;
+  z-index: 1;
+}
+
+.site-header .desktop-nav.has-sliding-indicator a.active,
+.layout-home-bleed .site-header .desktop-nav.has-sliding-indicator a.active,
+.layout-catalog-glass .site-header .desktop-nav.has-sliding-indicator a.active {
+  background: transparent;
+}
+
+.nav-pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: rgba(245, 229, 207, 0.18);
+  border: 1px solid rgba(245, 229, 207, 0.3);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.nav-pill-indicator.is-animated {
+  transition:
+    transform 340ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    width 320ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    height 320ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Admin Desktop Sidebar Sliding Indicator */
+.admin-sidebar-nav {
+  position: relative;
+}
+
+.admin-sidebar-nav a {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-shell-v8 .admin-sidebar-nav.has-sliding-indicator a.active {
+  background: transparent;
+  border-color: transparent;
+}
+
+.admin-sidebar-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 12px;
+  background: rgba(213, 221, 186, 0.23);
+  border: 1px solid rgba(247, 232, 209, 0.34);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.admin-sidebar-indicator.is-animated {
+  transition:
+    transform 340ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1)),
+    height 300ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+/* Foto Kegiatan Active Dot Auto-Progress Fill */
+.home-activity-dot.is-active {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 252, 243, 0.3);
+}
+
+.home-activity-dot.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #eecab0;
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-activity-dot.is-active.is-auto-running::after {
+    animation: activity-dot-progress 4200ms linear forwards;
+  }
+}
+
+@keyframes activity-dot-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav-indicator,
+  .admin-bottom-nav-indicator,
+  .nav-pill-indicator,
+  .admin-sidebar-indicator,
+  .bottom-nav a svg,
+  .admin-bottom-nav a svg,
+  .admin-sidebar-nav a svg {
+    transition: none !important;
+  }
+
+  .bottom-nav a.active svg,
+  .admin-bottom-nav a.active svg,
+  .admin-sidebar-nav a.active svg {
+    transform: none !important;
+  }
+
+  .home-activity-dot.is-active.is-auto-running::after {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+}
+
+/* =====================================================================
+   Professional Glass Slider Buttons (HP, Tablet, Desktop)
+   ===================================================================== */
+.home-activity-nav,
+.home-carousel-next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(24, 38, 26, 0.72);
+  border: 1px solid rgba(245, 229, 207, 0.48);
+  color: #f6e2ca;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 8px 22px rgba(10, 18, 11, 0.38),
+    inset 0 1px 0 rgba(255, 252, 243, 0.22);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--motion-ease),
+    border-color 200ms var(--motion-ease),
+    color 200ms var(--motion-ease),
+    box-shadow 200ms var(--motion-ease);
+}
+
+.home-activity-nav {
+  width: 36px;
+  height: 36px;
+}
+
+.home-activity-nav .slider-nav-icon,
+.home-carousel-next .slider-nav-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+  flex-shrink: 0;
+  transition: transform 220ms var(--motion-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.home-carousel-next {
+  display: none;
+}
+
+@media (hover: hover) {
+  .home-activity-nav:hover,
+  .home-carousel-next:hover {
+    background: rgba(42, 62, 44, 0.88);
+    border-color: rgba(242, 210, 172, 0.78);
+    color: #fff8ec;
+    box-shadow:
+      0 10px 26px rgba(10, 18, 11, 0.44),
+      inset 0 1px 0 rgba(255, 252, 243, 0.32);
+  }
+
+  .home-activity-nav-prev:hover .slider-nav-icon {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+
+  .home-activity-nav-next:hover .slider-nav-icon,
+  .home-carousel-next:hover .slider-nav-icon {
+    transform: translate3d(1.5px, 0, 0);
+  }
+}
+
+@media (min-width: 768px) {
+  .home-carousel-next {
+    display: inline-flex;
+    width: 46px;
+    height: 46px;
+  }
+
+  .home-activity-nav {
+    width: 46px;
+    height: 46px;
+  }
+
+  .home-activity-nav .slider-nav-icon,
+  .home-carousel-next .slider-nav-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-activity-nav,
+  .home-carousel-next,
+  .home-activity-nav .slider-nav-icon,
+  .home-carousel-next .slider-nav-icon {
+    transition: none !important;
+  }
+
+  .home-activity-nav-prev:hover .slider-nav-icon,
+  .home-activity-nav-next:hover .slider-nav-icon,
+  .home-carousel-next:hover .slider-nav-icon {
+    transform: none !important;
   }
 }

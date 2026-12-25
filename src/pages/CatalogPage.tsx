@@ -354,14 +354,32 @@ export function CatalogPage() {
           </h1>
         </div>
 
-        {isDemo && (
-          <span
-            className={isCategoryLanding ? 'home-hero-demo-pill' : 'catalog-demo-pill'}
-            title="Data contoh lokal — belum terhubung Firebase"
-          >
-            Mode Demo
-          </span>
-        )}
+        <div className="catalog-header-actions">
+          {isCategoryLanding && (
+            <button
+              type="button"
+              className="catalog-desktop-bell-btn"
+              aria-label="Buka pemberitahuan layanan toko"
+              aria-expanded={isBellOpen}
+              data-testid="catalog-desktop-bell-btn"
+              onClick={() => {
+                setIsMenuOpen(false);
+                setIsBellOpen(true);
+              }}
+            >
+              <Bell size={18} strokeWidth={2.2} aria-hidden="true" />
+              <span>Info Toko</span>
+            </button>
+          )}
+          {isDemo && (
+            <span
+              className={isCategoryLanding ? 'home-hero-demo-pill' : 'catalog-demo-pill'}
+              title="Data contoh lokal — belum terhubung Firebase"
+            >
+              Mode Demo
+            </span>
+          )}
+        </div>
       </div>
 
       {!isUniformPage && !isCategoryLanding && (

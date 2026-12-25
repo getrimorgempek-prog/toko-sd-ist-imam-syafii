@@ -245,6 +245,45 @@ export const DEMO_CATEGORIES: CategoryItem[] = [
   },
 ];
 
+export const ACTIVITY_BANNER_PREFIX = 'kegiatan-';
+
+export function isActivityBanner(banner: Pick<BannerItem, 'id'>): boolean {
+  return banner.id.startsWith(ACTIVITY_BANNER_PREFIX);
+}
+
+export const DEFAULT_ACTIVITY_BANNERS: BannerItem[] = [
+  {
+    id: 'kegiatan-1',
+    title: 'Upacara bendera',
+    description: 'Setiap Senin sebelum pelajaran dimulai.',
+    buttonLabel: '',
+    buttonTarget: '',
+    active: true,
+    order: 101,
+    image: null,
+  },
+  {
+    id: 'kegiatan-2',
+    title: 'Kegiatan belajar & tahfizh',
+    description: "Membentuk generasi berilmu, beradab, dan hafizh Al-Qur'an.",
+    buttonLabel: '',
+    buttonTarget: '',
+    active: true,
+    order: 102,
+    image: null,
+  },
+  {
+    id: 'kegiatan-3',
+    title: 'Ekstrakurikuler & Pramuka',
+    description: 'Melatih kemandirian, disiplin, dan kebersamaan siswa.',
+    buttonLabel: '',
+    buttonTarget: '',
+    active: true,
+    order: 103,
+    image: null,
+  },
+];
+
 export const DEMO_BANNERS: BannerItem[] = [
   {
     id: 'banner-utama-1',
@@ -256,6 +295,7 @@ export const DEMO_BANNERS: BannerItem[] = [
     order: 1,
     image: null,
   },
+  ...DEFAULT_ACTIVITY_BANNERS,
 ];
 
 export const DEMO_PRODUCTS: Product[] = [

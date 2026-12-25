@@ -12,6 +12,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react
 import { useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
 import { observeScrollReveal } from '../utils/motion';
+import { useNavIndicator } from '../utils/navIndicator';
 import { PageSlideTransition } from './PageSlideTransition';
 
 export function AdminLayout() {
@@ -20,6 +21,13 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const mainRef = useRef<HTMLElement | null>(null);
+  const sidebarNavRef = useRef<HTMLElement | null>(null);
+  const adminBottomNavRef = useRef<HTMLElement | null>(null);
+  const sidebarIndicator = useNavIndicator(sidebarNavRef, `${location.pathname}|${accessStatus}`);
+  const adminBottomIndicator = useNavIndicator(
+    adminBottomNavRef,
+    `${location.pathname}|${accessStatus}`,
+  );
 
   useEffect(() => {
     return observeScrollReveal(mainRef.current);
@@ -111,7 +119,23 @@ export function AdminLayout() {
           )}
         </div>
 
-        <nav className="admin-sidebar-nav" aria-label="Menu Admin Desktop">
+        <nav
+          ref={sidebarNavRef}
+          className={`admin-sidebar-nav ${sidebarIndicator.ready ? 'has-sliding-indicator' : ''}`}
+          aria-label="Menu Admin Desktop"
+        >
+          {sidebarIndicator.ready && (
+            <span
+              className={`admin-sidebar-indicator ${sidebarIndicator.animated ? 'is-animated' : ''}`}
+              data-testid="admin-sidebar-indicator"
+              aria-hidden="true"
+              style={{
+                width: `${sidebarIndicator.width}px`,
+                height: `${sidebarIndicator.height}px`,
+                transform: `translate3d(${sidebarIndicator.left}px, ${sidebarIndicator.top}px, 0)`,
+              }}
+            />
+          )}
           <NavLink to="/admin" end>
             <Home size={17} /> Ringkasan
           </NavLink>
@@ -169,10 +193,21 @@ export function AdminLayout() {
       </div>
 
       <nav
-        className="admin-bottom-nav"
+        ref={adminBottomNavRef}
+        className={`admin-bottom-nav ${adminBottomIndicator.ready ? 'has-sliding-indicator' : ''}`}
         aria-label="Navigasi admin"
         data-testid="admin-bottom-nav"
       >
+        {adminBottomIndicator.ready && (
+          <span
+            className={`admin-bottom-nav-indicator ${adminBottomIndicator.animated ? 'is-animated' : ''}`}
+            data-testid="admin-bottom-nav-indicator"
+            aria-hidden="true"
+            style={{
+              transform: `translate3d(${Math.round(adminBottomIndicator.left + adminBottomIndicator.width / 2 - 15)}px, 0, 0)`,
+            }}
+          />
+        )}
         <NavLink to="/admin" end>
           <Home size={19} strokeWidth={2.1} />
           <span>Utama</span>

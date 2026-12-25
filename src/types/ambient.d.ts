@@ -19,6 +19,8 @@ declare module 'lucide-react' {
   export const Banknote: LucideIcon;
   export const BarChart3: LucideIcon;
   export const Bell: LucideIcon;
+  export const ChevronLeft: LucideIcon;
+  export const ChevronRight: LucideIcon;
   export const Database: LucideIcon;
   export const Download: LucideIcon;
   export const Eye: LucideIcon;

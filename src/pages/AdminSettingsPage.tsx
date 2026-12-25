@@ -5,7 +5,12 @@ import { AdminSizeGuideEditor } from '../components/AdminSizeGuideEditor';
 import { MediaUploader } from '../components/MediaUploader';
 import { useAuth } from '../contexts/AuthContext';
 import { useStore } from '../contexts/StoreContext';
-import type { BellNoticeConfig } from '../types/store';
+import {
+  ACTIVITY_BANNER_PREFIX,
+  DEFAULT_ACTIVITY_BANNERS,
+  isActivityBanner,
+} from '../data/demoData';
+import type { BannerItem, BellNoticeConfig } from '../types/store';
 import {
   DEFAULT_BELL_NOTICE,
   MAX_BELL_NOTICE_ITEMS,
@@ -29,6 +34,7 @@ export function AdminSettingsPage() {
     saveSettings,
     saveCategory,
     saveBanner,
+    deleteBanner,
     toggleProductFeatured,
     registerUploadedMedia,
     detachMediaReference,
@@ -54,7 +60,114 @@ export function AdminSettingsPage() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [activityDrafts, setActivityDrafts] = useState<BannerItem[]>(() => {
+    const stored = banners.filter(isActivityBanner).sort((a, b) => a.order - b.order);
+    return stored.length > 0 ? stored : DEFAULT_ACTIVITY_BANNERS.map((b) => ({ ...b }));
+  });
+  const [savingActivityId, setSavingActivityId] = useState<string | null>(null);
+  const [activityNotice, setActivityNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
+
+  const heroBanners = banners.filter((b) => !isActivityBanner(b));
+  const storedActivitySignature = banners
+    .filter(isActivityBanner)
+    .sort((a, b) => a.order - b.order)
+    .map((b) => `${b.id}:${b.updatedAt || ''}:${b.image?.public_id || ''}:${b.active ? 1 : 0}`)
+    .join('|');
+
+  useEffect(() => {
+    const stored = banners.filter(isActivityBanner).sort((a, b) => a.order - b.order);
+    if (stored.length > 0) {
+      setActivityDrafts(stored.map((b) => ({ ...b })));
+    }
+  }, [storedActivitySignature]);
+
+  function handleActivityFieldChange(
+    slideId: string,
+    patch: Partial<Pick<BannerItem, 'title' | 'description' | 'active'>>,
+  ) {
+    setActivityDrafts((prev) =>
+      prev.map((slide) => (slide.id === slideId ? { ...slide, ...patch } : slide)),
+    );
+  }
+
+  function handleAddActivitySlide() {
+    if (activityDrafts.length >= 8) return;
+    const nextOrder =
+      activityDrafts.reduce((max, s) => Math.max(max, s.order || 100), 100) + 1;
+    const nextSlide: BannerItem = {
+      id: `${ACTIVITY_BANNER_PREFIX}${Date.now().toString(36)}`,
+      title: `Kegiatan Sekolah #${activityDrafts.length + 1}`,
+      description: 'Tulis deskripsi singkat kegiatan sekolah di sini.',
+      buttonLabel: '',
+      buttonTarget: '',
+      active: true,
+      order: nextOrder,
+      image: null,
+    };
+    setActivityDrafts((prev) => [...prev, nextSlide]);
+    setActivityNotice({
+      type: 'success',
+      text: 'Slide baru ditambahkan. Silakan ubah teks/foto lalu klik "Simpan Teks Slide".',
+    });
+  }
+
+  async function handleSaveActivitySlide(slide: BannerItem) {
+    if (savingActivityId) return;
+    const trimmedTitle = slide.title.trim();
+    if (!trimmedTitle) {
+      setActivityNotice({ type: 'error', text: 'Judul kegiatan wajib diisi sebelum menyimpan.' });
+      return;
+    }
+    setSavingActivityId(slide.id);
+    setActivityNotice(null);
+    try {
+      const normalized: BannerItem = {
+        ...slide,
+        title: trimmedTitle,
+        description: slide.description.trim(),
+        buttonLabel: '',
+        buttonTarget: '',
+      };
+      await saveBanner(normalized);
+      const okMsg = `Slide kegiatan "${trimmedTitle}" tersimpan dan langsung tampil di Beranda.`;
+      setActivityNotice({ type: 'success', text: okMsg });
+      setStatusMsg(okMsg);
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : 'Gagal menyimpan slide foto kegiatan.';
+      setActivityNotice({ type: 'error', text: errMsg });
+      setErrorMsg(errMsg);
+    } finally {
+      setSavingActivityId(null);
+    }
+  }
+
+  async function handleDeleteActivitySlide(slide: BannerItem) {
+    if (activityDrafts.length <= 1 || savingActivityId) return;
+    setSavingActivityId(slide.id);
+    setActivityNotice(null);
+    try {
+      const existsInStore = banners.some((b) => b.id === slide.id);
+      if (existsInStore) {
+        await deleteBanner(slide.id);
+      }
+      if (slide.image?.public_id) {
+        await detachMediaReference(slide.image.public_id, 'banners', slide.id);
+      }
+      setActivityDrafts((prev) => prev.filter((item) => item.id !== slide.id));
+      setActivityNotice({ type: 'success', text: `Slide "${slide.title}" dihapus.` });
+    } catch (err) {
+      setActivityNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal menghapus slide kegiatan.',
+      });
+    } finally {
+      setSavingActivityId(null);
+    }
+  }
 
   useEffect(() => {
     setStoreForm(settings);
@@ -571,7 +684,7 @@ export function AdminSettingsPage() {
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
           5. Banner Beranda
         </h2>
-        {banners.map((banner) => (
+        {heroBanners.map((banner) => (
           <div key={banner.id} className="admin-subcard">
             <div className="admin-form-grid">
               <div className="field">
@@ -630,9 +743,139 @@ export function AdminSettingsPage() {
         ))}
       </section>
 
+      <section
+        className="admin-v8-card"
+        style={{ display: 'grid', gap: 14 }}
+        data-testid="settings-activity-section"
+      >
+        <div className="admin-v8-card-head" style={{ marginBottom: 0 }}>
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
+            6. Foto Kegiatan (Slider Beranda)
+          </h2>
+          {activityDrafts.length < 8 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              data-testid="add-activity-slide-btn"
+              onClick={handleAddActivitySlide}
+            >
+              <Plus size={15} /> Tambah Slide
+            </button>
+          )}
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+          Atur foto dan teks pada slider Foto Kegiatan di Beranda (mobile, tablet, dan desktop).
+          Foto lanskap ditampilkan utuh (rasio 16:9) tanpa terpotong.
+        </p>
+
+        {activityNotice && (
+          <div
+            className={`alert ${activityNotice.type === 'success' ? 'alert-success' : 'alert-error'}`}
+            data-testid="settings-activity-notice"
+          >
+            {activityNotice.text}
+          </div>
+        )}
+
+        {activityDrafts.map((slide, idx) => (
+          <div key={slide.id} className="admin-subcard">
+            <div className="admin-v8-card-head" style={{ marginBottom: 0 }}>
+              <strong>Slide Kegiatan #{idx + 1}</strong>
+              {activityDrafts.length > 1 && (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  disabled={savingActivityId === slide.id}
+                  onClick={() => handleDeleteActivitySlide(slide)}
+                  style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+                >
+                  <Trash2 size={14} /> Hapus Slide
+                </button>
+              )}
+            </div>
+            <div className="admin-form-grid">
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor={`activity-title-${idx}`}>Judul kegiatan</label>
+                <input
+                  id={`activity-title-${idx}`}
+                  data-testid={`activity-title-${idx}`}
+                  value={slide.title}
+                  onChange={(e) => handleActivityFieldChange(slide.id, { title: e.target.value })}
+                  placeholder="Contoh: Upacara bendera"
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor={`activity-desc-${idx}`}>Deskripsi singkat</label>
+                <input
+                  id={`activity-desc-${idx}`}
+                  data-testid={`activity-desc-${idx}`}
+                  value={slide.description}
+                  onChange={(e) =>
+                    handleActivityFieldChange(slide.id, { description: e.target.value })
+                  }
+                  placeholder="Contoh: Setiap Senin sebelum pelajaran dimulai."
+                />
+              </div>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input
+                type="checkbox"
+                checked={slide.active}
+                onChange={(e) =>
+                  handleActivityFieldChange(slide.id, { active: e.target.checked })
+                }
+              />
+              Aktif (tampil di slider Beranda)
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                data-testid={`save-activity-slide-${idx}`}
+                disabled={savingActivityId === slide.id}
+                onClick={() => handleSaveActivitySlide(slide)}
+              >
+                {savingActivityId === slide.id ? 'Menyimpan...' : 'Simpan Teks Slide'}
+              </button>
+            </div>
+            <MediaUploader
+              slot="banners"
+              label={`Foto Kegiatan #${idx + 1}`}
+              currentMedia={slide.image || null}
+              defaultAlt={slide.title || 'Foto kegiatan sekolah'}
+              helperText="Disarankan foto lanskap (16:9 atau 4:3) — foto akan tampil utuh tanpa terpotong."
+              onSaveReference={async (nextMedia) => {
+                const old = slide.image;
+                const nextSlide: BannerItem = {
+                  ...slide,
+                  title: slide.title.trim() || `Kegiatan Sekolah #${idx + 1}`,
+                  description: slide.description.trim(),
+                  buttonLabel: '',
+                  buttonTarget: '',
+                  image: nextMedia,
+                };
+                await saveBanner(nextSlide);
+                handleActivityFieldChange(slide.id, {
+                  title: nextSlide.title,
+                  description: nextSlide.description,
+                });
+                await registerUploadedMedia(nextMedia, 'banners', slide.id, nextSlide.title);
+                if (old && old.public_id !== nextMedia.public_id) {
+                  await detachMediaReference(old.public_id, 'banners', slide.id);
+                }
+                setActivityNotice({
+                  type: 'success',
+                  text: `Foto slide "${nextSlide.title}" diperbarui tanpa perlu deploy ulang.`,
+                });
+              }}
+            />
+          </div>
+        ))}
+      </section>
+
       <section className="admin-v8-card" style={{ display: 'grid', gap: 12 }}>
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-          6. Produk Unggulan (Pilihan sekolah)
+          7. Produk Unggulan (Pilihan sekolah)
         </h2>
         <div style={{ display: 'grid', gap: 6 }}>
           {products.map((p) => (
@@ -650,7 +893,7 @@ export function AdminSettingsPage() {
 
       <section className="admin-v8-card" style={{ display: 'grid', gap: 14 }}>
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-          7. Kategori Produk
+          8. Kategori Produk
         </h2>
         {categories.map((cat) => (
           <div key={cat.id} className="admin-subcard">
@@ -692,7 +935,7 @@ export function AdminSettingsPage() {
       <section className="admin-v8-card" style={{ display: 'grid', gap: 10 }}>
         <div className="admin-v8-card-head">
           <h2 style={{ margin: 0, fontSize: '1.15rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Database size={18} /> 8. Cadangan data
+            <Database size={18} /> 9. Cadangan data
           </h2>
           <span className="admin-v8-link-muted">Format JSON</span>
         </div>

@@ -16,31 +16,34 @@ export function StoreInfoPage() {
         )}
       </div>
 
-      <section className="admin-access-card" aria-labelledby="admin-access-heading">
-        <h2 id="admin-access-heading" className="admin-access-card-title font-montserrat">
-          Pengelola toko sekolah
-        </h2>
-        <p className="admin-access-card-desc">
-          Masuk dengan akun guru untuk mengelola produk, pesanan, dan laporan toko.
-        </p>
-      </section>
+      <div className="info-v8-grid">
+        <div className="info-access-col">
+          <section className="admin-access-card" aria-labelledby="admin-access-heading">
+            <h2 id="admin-access-heading" className="admin-access-card-title font-montserrat">
+              Pengelola toko sekolah
+            </h2>
+            <p className="admin-access-card-desc">
+              Masuk dengan akun guru untuk mengelola produk, pesanan, dan laporan toko.
+            </p>
+          </section>
 
-      <div className="info-cta-group">
-        <Link
-          to="/admin/login"
-          className="info-cta-primary"
-          data-testid="info-teacher-login-btn"
-        >
-          <span>Masuk sebagai admin</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-        <Link to="/katalog" className="info-cta-teacher">
-          <span>Kembali ke katalog</span>
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
+          <div className="info-cta-group">
+            <Link
+              to="/admin/login"
+              className="info-cta-primary"
+              data-testid="info-teacher-login-btn"
+            >
+              <span>Masuk sebagai admin</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link to="/katalog" className="info-cta-teacher">
+              <span>Kembali ke katalog</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
 
-      <section className="info-detail-card" aria-label="Kontak dan metode pembayaran">
+        <section className="info-detail-card" aria-label="Kontak dan metode pembayaran">
         <h2 className="info-detail-heading font-montserrat">{settings.storeName}</h2>
         <div className="info-detail-row">
           <span className="info-detail-label">Alamat pengambilan</span>
@@ -80,6 +83,7 @@ export function StoreInfoPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

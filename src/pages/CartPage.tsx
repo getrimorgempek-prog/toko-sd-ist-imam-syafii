@@ -159,7 +159,7 @@ export function CartPage() {
           </Link>
         </div>
       ) : (
-        <>
+        <div className="cart-v8-layout">
           <div className="cart-items-list" ref={cartListRef}>
             {items.map((item) => (
               <article
@@ -251,7 +251,8 @@ export function CartPage() {
             ))}
           </div>
 
-          <section className="cart-summary-card" aria-label="Ringkasan pesanan">
+          <div className="cart-checkout-col">
+            <section className="cart-summary-card" aria-label="Ringkasan pesanan">
             <h2 className="cart-summary-heading">Ringkasan pesanan</h2>
             <div className="cart-summary-row">
               <span className="cart-summary-muted">Ambil di sekolah</span>
@@ -367,7 +368,8 @@ export function CartPage() {
               )}
             </section>
           )}
-        </>
+          </div>
+        </div>
       )}
     </div>
   );

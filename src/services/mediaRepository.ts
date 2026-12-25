@@ -31,16 +31,12 @@ export async function saveProductImagesToFirestore(
   db: Firestore | null = firestoreDb,
 ): Promise<void> {
   if (!db) return;
-  const now = new Date().toISOString();
-  await setDoc(
-    doc(db, 'products', product.id),
-    {
-      ...product,
-      images,
-      updatedAt: now,
-    },
-    { merge: true },
-  );
+  const payload = stripUndefinedFields({
+    ...product,
+    images,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(doc(db, 'products', product.id), payload, { merge: true });
 }
 
 export async function saveCategoryToFirestore(
@@ -48,14 +44,11 @@ export async function saveCategoryToFirestore(
   db: Firestore | null = firestoreDb,
 ): Promise<void> {
   if (!db) return;
-  await setDoc(
-    doc(db, 'categories', category.id),
-    {
-      ...category,
-      updatedAt: new Date().toISOString(),
-    },
-    { merge: true },
-  );
+  const payload = stripUndefinedFields({
+    ...category,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(doc(db, 'categories', category.id), payload, { merge: true });
 }
 
 export async function saveBannerToFirestore(
@@ -63,14 +56,19 @@ export async function saveBannerToFirestore(
   db: Firestore | null = firestoreDb,
 ): Promise<void> {
   if (!db) return;
-  await setDoc(
-    doc(db, 'banners', banner.id),
-    {
-      ...banner,
-      updatedAt: new Date().toISOString(),
-    },
-    { merge: true },
-  );
+  const payload = stripUndefinedFields({
+    ...banner,
+    updatedAt: new Date().toISOString(),
+  });
+  await setDoc(doc(db, 'banners', banner.id), payload, { merge: true });
+}
+
+export async function deleteBannerFromFirestore(
+  bannerId: string,
+  db: Firestore | null = firestoreDb,
+): Promise<void> {
+  if (!db) return;
+  await deleteDoc(doc(db, 'banners', bannerId));
 }
 
 export async function saveStoreSettingsToFirestore(
